@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const sessionRoleSchema = z.enum(["admin", "reviewer", "analyst"]);
+
 export const sessionSchema = z.object({
   userId: z.string(),
   email: z.string(),
@@ -8,7 +10,7 @@ export const sessionSchema = z.object({
   workspaceName: z.string().optional(),
   // UI-only gating (Members/Review rules read-only for non-admins) - the
   // real backend must enforce this server-side too, see docs/api-contract.md.
-  role: z.enum(["admin", "reviewer", "analyst"]).optional(),
+  role: sessionRoleSchema.optional(),
 });
 
 export type Session = z.infer<typeof sessionSchema>;

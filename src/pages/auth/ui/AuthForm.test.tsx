@@ -106,7 +106,7 @@ describe("AuthForm - reset", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("If that email matches a workspace, we’ve sent a reset link."),
+        screen.getByText("Password reset is disabled in this demo. No email was sent."),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByLabelText("Work email")).not.toBeInTheDocument();

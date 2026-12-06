@@ -10,6 +10,7 @@ import { Banner } from "@/shared/ui/Banner";
 import { routes } from "@/shared/config";
 import { useSetSession } from "@/entities/session";
 import { fieldErrorsFrom, resetSchema, signInSchema, signUpSchema } from "../model/auth.schema";
+import { authErrorMessage, isEmailTaken, isRetryableAuthError } from "../model/authErrors";
 import { returnPathFrom, withReturnPath } from "../model/returnPath";
 import { useSignIn } from "../api/signIn.mutation";
 import { useSignUp } from "../api/signUp.mutation";
@@ -41,7 +42,7 @@ const COPY: Record<
   reset: {
     eyebrow: "Reset password",
     title: "Reset your password",
-    description: "We'll send a reset link to your work email.",
+    description: "Password reset is disabled in this demo.",
     submitLabel: "Send reset link",
   },
 };
@@ -99,9 +100,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           setSession(session);
           navigate(returnPath, { replace: true });
         },
-        onError: () => {
-          setBannerError(BANNER_COPY["sign-up"]);
-          setPassword("");
+        onError: (error) => {
+          if (isEmailTaken(error)) {
+            setErrors({ email: "An account with this email already exists. Sign in instead." });
+            emailRef.current?.focus();
+          } else {
+            setBannerError(authErrorMessage(error, BANNER_COPY["sign-up"]));
+          }
+          if (!isRetryableAuthError(error)) setPassword("");
         },
       });
       return;
@@ -120,9 +126,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           setSession(session);
           navigate(returnPath, { replace: true });
         },
-        onError: () => {
-          setBannerError(BANNER_COPY["sign-in"]);
-          setPassword("");
+        onError: (error) => {
+          setBannerError(authErrorMessage(error, BANNER_COPY["sign-in"]));
+          if (!isRetryableAuthError(error)) setPassword("");
         },
       });
       return;
@@ -137,7 +143,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
     resetPassword.mutate(result.data, {
       onSuccess: () => setResetSent(true),
-      onError: () => setBannerError(BANNER_COPY.reset),
+      onError: (error) => setBannerError(authErrorMessage(error, BANNER_COPY.reset)),
     });
   }
 
@@ -146,7 +152,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <>
         <Eyebrow>{copy.eyebrow}</Eyebrow>
         <h1>{copy.title}</h1>
-        <p>If that email matches a workspace, we&rsquo;ve sent a reset link.</p>
+        <p>Password reset is disabled in this demo. No email was sent.</p>
         <Link className={styles.backLink} to={routes.signIn}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to sign in
         </Link>

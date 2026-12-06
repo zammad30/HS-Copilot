@@ -3,7 +3,13 @@ import { routes } from "@/shared/config";
 const MAX_LENGTH = 200;
 
 // Auth screens would bounce a signed-in user straight back, and /_kit is dev only.
-const EXCLUDED = new Set<string>([routes.signIn, routes.signUp, routes.resetPassword, routes.kit]);
+const EXCLUDED = new Set<string>([
+  routes.signIn,
+  routes.signUp,
+  routes.resetPassword,
+  routes.acceptInvite,
+  routes.kit,
+]);
 
 const STATIC_PATHS = new Set<string>();
 for (const value of Object.values(routes)) {

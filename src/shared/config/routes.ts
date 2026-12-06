@@ -6,6 +6,7 @@ export const routes = {
   signIn: "/signin",
   signUp: "/signup",
   resetPassword: "/reset",
+  acceptInvite: "/accept-invite",
   privacy: "/privacy",
   terms: "/terms",
   try: "/try",

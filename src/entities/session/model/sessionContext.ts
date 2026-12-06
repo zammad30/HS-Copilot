@@ -4,6 +4,8 @@ import type { Session } from "./session.schema";
 export interface SessionContextValue {
   session: Session | null;
   setSession: (session: Session | null) => void;
+  /** True while a reload is asking GET /me whether the cookie still holds a session. */
+  isRestoring?: boolean;
 }
 
 export const SessionContext = createContext<SessionContextValue>({
