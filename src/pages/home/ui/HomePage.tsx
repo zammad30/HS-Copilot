@@ -10,7 +10,11 @@ import { Meter } from "@/shared/ui/Meter";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { useSession } from "@/entities/session";
-import { useClassifications, ClassificationStatusBadge } from "@/entities/classification";
+import {
+  useClassifications,
+  ClassificationCode,
+  ClassificationStatusBadge,
+} from "@/entities/classification";
 import { routes } from "@/shared/config";
 import { useDocumentTitle } from "@/shared/lib/useDocumentTitle";
 import { ClassificationTable } from "@/widgets/classification-table";
@@ -121,7 +125,7 @@ export function HomePage() {
                   <Link to={routes.classificationDetail(item.id)} className={styles.reviewRow}>
                     <span className={styles.reviewRowMain}>
                       <strong>{item.description}</strong>
-                      <span className={styles.code}>{item.suggestedCode}</span>
+                      <ClassificationCode classification={item} className={styles.code} />
                     </span>
                     <Meter value={item.confidence} aria-label={`${item.confidence}% confidence`} />
                     <ClassificationStatusBadge status={item.status} overridden={item.overridden} />

@@ -1,6 +1,9 @@
 export { SessionProvider } from "./model/SessionProvider";
 export { SessionContext } from "./model/sessionContext";
 export { useSession } from "./model/useSession";
+export { useIsRestoringSession } from "./model/useIsRestoringSession";
+export { canReview } from "./lib/canReview";
+export { useCanReview } from "./model/useCanReview";
 export { useSetSession } from "./model/useSetSession";
 export { useSignOut } from "./model/useSignOut";
 export { RequireSession } from "./ui/RequireSession";

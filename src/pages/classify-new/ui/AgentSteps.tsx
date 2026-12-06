@@ -1,4 +1,4 @@
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, X } from "lucide-react";
 import clsx from "clsx";
 import type { AgentRunStep } from "../model/agentRun.schema";
 import styles from "./AgentSteps.module.scss";
@@ -16,7 +16,13 @@ export function AgentSteps({ steps }: AgentStepsProps) {
         {steps.map((step) => (
           <li key={step.id} className={clsx(styles.step, styles[step.state])}>
             <span className={styles.icon} aria-hidden="true">
-              {step.state === "done" ? <Check size={16} /> : <Circle size={16} />}
+              {step.state === "done" ? (
+                <Check size={16} />
+              ) : step.state === "failed" ? (
+                <X size={16} />
+              ) : (
+                <Circle size={16} />
+              )}
             </span>
             <div className={styles.text}>
               <p className={styles.title}>{step.title}</p>

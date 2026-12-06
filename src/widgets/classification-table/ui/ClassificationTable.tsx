@@ -12,14 +12,22 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { Button } from "@/shared/ui/Button";
 import { StatusIndicator } from "@/shared/ui/StatusIndicator";
 import { useToast } from "@/shared/ui/Toast";
-import { ClassificationStatusBadge, CodeText, effectiveCode } from "@/entities/classification";
+import {
+  ClassificationCode,
+  ClassificationStatusBadge,
+  effectiveCode,
+  hasResult,
+} from "@/entities/classification";
+import { useCanReview } from "@/entities/session";
 import type { Classification } from "@/entities/classification";
 import { formatUpdatedDay } from "@/shared/lib/formatDate";
 import { routes } from "@/shared/config";
 import { useCopyToClipboard } from "@/shared/lib/useCopyToClipboard";
-import { useReviewDecision } from "@/features/review-decision";
+import { decisionErrorMessage, useReviewDecision } from "@/features/review-decision";
 import { useDeleteClassification } from "@/features/delete-classification";
 import styles from "./ClassificationTable.module.scss";
+
+const REVIEWERS_ONLY = "Only reviewers and admins can do this";
 
 export interface ClassificationTableProps {
   items: Classification[];
@@ -49,6 +57,7 @@ export function ClassificationTable({
   const actionTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const reviewDecision = useReviewDecision();
+  const canReview = useCanReview();
   const deleteMutation = useDeleteClassification();
 
   const visibleItems = useMemo(
@@ -59,7 +68,10 @@ export function ClassificationTable({
   function handleApprove(item: Classification) {
     reviewDecision.mutate(
       { id: item.id, action: "approve" },
-      { onSuccess: () => show("Classification approved", { tone: "success" }) },
+      {
+        onSuccess: () => show("Classification approved", { tone: "success" }),
+        onError: (error) => show(decisionErrorMessage(error), { tone: "info" }),
+      },
     );
   }
 
@@ -102,7 +114,7 @@ export function ClassificationTable({
     {
       key: "code",
       header: "Suggested code",
-      render: (item) => <CodeText>{effectiveCode(item)}</CodeText>,
+      render: (item) => <ClassificationCode classification={item} />,
     },
     {
       key: "confidence",
@@ -152,9 +164,28 @@ export function ClassificationTable({
               { label: "Open", href: routes.classificationDetail(item.id) },
               ...(item.status === "approved"
                 ? []
-                : [{ label: "Approve", onSelect: () => handleApprove(item) }]),
-              { label: "Copy code", onSelect: () => handleCopyCode(item) },
-              { label: "Delete", onSelect: () => handleDeleteSelected(item) },
+                : [
+                    {
+                      label: "Approve",
+                      onSelect: () => handleApprove(item),
+                      // A record with no result yet cannot be decided, and analysts cannot decide.
+                      disabled: !canReview || !hasResult(item),
+                      title: !canReview
+                        ? REVIEWERS_ONLY
+                        : !hasResult(item)
+                          ? "Available when the research finishes"
+                          : undefined,
+                    },
+                  ]),
+              ...(hasResult(item)
+                ? [{ label: "Copy code", onSelect: () => handleCopyCode(item) }]
+                : []),
+              {
+                label: "Delete",
+                onSelect: () => handleDeleteSelected(item),
+                disabled: !canReview,
+                title: canReview ? undefined : REVIEWERS_ONLY,
+              },
             ];
             return (
               <Menu

@@ -111,6 +111,23 @@ describe("HomePage", () => {
     deleteMutate.mockClear();
   });
 
+  it("shows a Pending label instead of a blank code for a record with no result yet", () => {
+    mockedUseClassifications.mockReturnValue(
+      queryResult({
+        data: {
+          items: [makeClassification({ suggestedCode: "", status: "pending", confidence: 0 })],
+          total: 1,
+          page: 1,
+          pageSize: 50,
+        },
+      }),
+    );
+    renderHomePage();
+    // The review queue row comes first; the recent table below also links to the record.
+    const [row] = screen.getAllByRole("link", { name: /Men's cotton T-shirt/ });
+    expect(within(row).getAllByText("Pending").length).toBeGreaterThanOrEqual(2);
+  });
+
   it("greets with no name when session.name is missing", () => {
     mockedUseClassifications.mockReturnValue(
       queryResult({ data: { items: [], total: 0, page: 1, pageSize: 50 } }),

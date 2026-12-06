@@ -67,6 +67,7 @@ export const classificationSchema = z.object({
   id: z.string(),
   workspaceId: z.string(),
   description: z.string(),
+  sku: z.string().optional(),
   attributes: z.object({
     material: z.string().optional(),
     intendedUse: z.string().optional(),
@@ -87,6 +88,8 @@ export const classificationSchema = z.object({
   model: modelInfoSchema.optional(),
   expiresAt: z.string(),
   path: z.array(pathLevelSchema).optional(),
+  // Present while the research run exists (docs/api-contract.md, "Classification while the run works").
+  agentRunId: z.string().optional(),
 });
 export type Classification = z.infer<typeof classificationSchema>;
 

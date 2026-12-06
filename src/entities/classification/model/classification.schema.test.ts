@@ -151,3 +151,28 @@ describe("classificationSchema - path", () => {
     ).toBe(false);
   });
 });
+
+describe("classificationSchema - run and batch fields", () => {
+  it("accepts sku and agentRunId and keeps them", () => {
+    const parsed = classificationSchema.parse({
+      ...VALID_CLASSIFICATION,
+      sku: "SKU-1",
+      agentRunId: "run_1",
+    });
+    expect(parsed.sku).toBe("SKU-1");
+    expect(parsed.agentRunId).toBe("run_1");
+  });
+
+  it("accepts a record whose run has not produced a result yet", () => {
+    const parsed = classificationSchema.parse({
+      ...VALID_CLASSIFICATION,
+      suggestedCode: "",
+      status: "pending",
+      confidence: 0,
+      candidates: [],
+      evidence: [],
+      agentRunId: "run_1",
+    });
+    expect(parsed.suggestedCode).toBe("");
+  });
+});

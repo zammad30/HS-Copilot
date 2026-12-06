@@ -1,4 +1,5 @@
 export { useReviewDecision } from "./api/useReviewDecision";
+export { decisionErrorMessage } from "./model/decisionError";
 export type { DecisionInput } from "./model/decision.schema";
 export { RejectDialog } from "./ui/RejectDialog";
 export type { RejectDialogProps } from "./ui/RejectDialog";

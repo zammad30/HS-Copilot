@@ -11,18 +11,25 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { Drawer } from "@/shared/ui/Drawer";
 import { useToast } from "@/shared/ui/Toast";
 import { ApiError } from "@/shared/api";
-import { useClassification, effectiveCode, jurisdictionLabel } from "@/entities/classification";
+import {
+  useClassification,
+  effectiveCode,
+  hasResult,
+  jurisdictionLabel,
+} from "@/entities/classification";
 import type { Evidence } from "@/entities/classification";
 import {
   useReviewDecision,
   RejectDialog,
   OverrideDialog,
   RequestInfoDialog,
+  decisionErrorMessage,
 } from "@/features/review-decision";
 import { routes } from "@/shared/config";
 import { useDocumentTitle } from "@/shared/lib/useDocumentTitle";
 import { formatTime } from "@/shared/lib/formatDate";
 import { useMembers } from "@/entities/member";
+import { useCanReview } from "@/entities/session";
 import { RecommendationCard } from "./RecommendationCard";
 import { ReviewActions } from "./ReviewActions";
 import { CandidateCard } from "./CandidateCard";
@@ -53,6 +60,7 @@ export function ClassificationDetailPage() {
   const { data: classification, isPending, isError, error, refetch } = useClassification(id);
   const membersQuery = useMembers();
   const reviewDecision = useReviewDecision();
+  const canDecide = useCanReview();
 
   const [rejectOpen, setRejectOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -85,7 +93,7 @@ export function ClassificationDetailPage() {
       { id: classification.id, action: "undo" },
       {
         onSuccess: () => show("Decision undone", { tone: "info" }),
-        onError: () => setDecisionError("We couldn't save your decision. Try again."),
+        onError: (error) => setDecisionError(decisionErrorMessage(error)),
       },
     );
   }
@@ -101,7 +109,7 @@ export function ClassificationDetailPage() {
             tone: "success",
             action: { label: "Undo", onClick: handleUndo },
           }),
-        onError: () => setDecisionError("We couldn't save your decision. Try again."),
+        onError: (error) => setDecisionError(decisionErrorMessage(error)),
       },
     );
   }
@@ -178,7 +186,8 @@ export function ClassificationDetailPage() {
   const sortedCandidates = [...classification.candidates].sort(
     (a, b) => b.confidence - a.confidence,
   );
-  const assignees = membersQuery.data?.items ?? [];
+  // Only an active member can be asked to follow up (the API refuses an invited one).
+  const assignees = (membersQuery.data?.items ?? []).filter((member) => member.status === "active");
   const printedAt = new Date().toISOString();
 
   const drawerTitle =
@@ -223,6 +232,7 @@ export function ClassificationDetailPage() {
         classification={classification}
         approvedByName={approvedByName}
         isPending={reviewDecision.isPending}
+        canDecide={canDecide}
         decisionError={decisionError}
         onApprove={handleApprove}
         onOpenReject={() => setRejectOpen(true)}
@@ -239,7 +249,21 @@ export function ClassificationDetailPage() {
           icon={<FolderSearch2 />}
           title="No candidates yet"
           description="Research for this classification hasn't finished."
-          action={<Button onClick={() => navigate(routes.library)}>Back to library</Button>}
+          action={
+            !hasResult(classification) && classification.agentRunId ? (
+              <Button
+                onClick={() =>
+                  navigate(
+                    `${routes.classifyNew}?run=${encodeURIComponent(classification.agentRunId ?? "")}`,
+                  )
+                }
+              >
+                View progress
+              </Button>
+            ) : (
+              <Button onClick={() => navigate(routes.library)}>Back to library</Button>
+            )
+          }
         />
       ) : (
         <>

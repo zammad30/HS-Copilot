@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { importCodeLength, isValidHsCode } from "@/entities/classification";
+import { importCodeLength, isSameHsCode, isValidHsCode } from "@/entities/classification";
 import type { Jurisdiction } from "@/entities/classification";
 
 export type DecisionInput =
@@ -22,7 +22,10 @@ export function createOverrideFormSchema(currentCode: string, jurisdiction: Juri
       .trim()
       .min(1, lengthMessage)
       .refine((value) => isValidHsCode(value, jurisdiction), lengthMessage)
-      .refine((value) => value !== currentCode, "Choose a different code than the current one."),
+      .refine(
+        (value) => !isSameHsCode(value, currentCode),
+        "Choose a different code than the current one.",
+      ),
     reason: z.string().trim().min(1, "Enter a reason for the override."),
   });
 }

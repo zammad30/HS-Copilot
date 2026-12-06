@@ -5,6 +5,7 @@ import { FormField } from "@/shared/ui/FormField";
 import { Textarea } from "@/shared/ui/Textarea";
 import { Button } from "@/shared/ui/Button";
 import type { useReviewDecision } from "../api/useReviewDecision";
+import { decisionErrorMessage } from "../model/decisionError";
 import { fieldErrorsFrom, rejectFormSchema } from "../model/decision.schema";
 import styles from "./DecisionDialog.module.scss";
 
@@ -57,7 +58,7 @@ export function RejectDialog({
           handleOpenChange(false);
           onRejected();
         },
-        onError: () => setSubmitError("We couldn't save your decision. Try again."),
+        onError: (error) => setSubmitError(decisionErrorMessage(error)),
       },
     );
   }

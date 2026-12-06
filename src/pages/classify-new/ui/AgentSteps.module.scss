@@ -41,6 +41,15 @@
   color: var(--ink);
 }
 
+.failed .icon {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.failed .title {
+  color: var(--red);
+}
+
 .text {
   min-width: 0;
 }

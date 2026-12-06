@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const agentRunStepStateSchema = z.enum(["done", "active", "paused", "waiting"]);
+export const agentRunStepStateSchema = z.enum(["done", "active", "paused", "waiting", "failed"]);
 export type AgentRunStepState = z.infer<typeof agentRunStepStateSchema>;
 
 export const agentRunStepSchema = z.object({
@@ -23,11 +23,18 @@ export const agentRunQuestionSchema = z.object({
 });
 export type AgentRunQuestion = z.infer<typeof agentRunQuestionSchema>;
 
+export const agentRunErrorSchema = z.object({
+  code: z.enum(["ai_service_unavailable", "ai_service_timeout", "internal_error"]),
+  message: z.string(),
+});
+export type AgentRunError = z.infer<typeof agentRunErrorSchema>;
+
 export const agentRunSchema = z.object({
   id: z.string(),
   classificationId: z.string(),
   steps: z.array(agentRunStepSchema),
   question: agentRunQuestionSchema.optional(),
+  error: agentRunErrorSchema.optional(),
 });
 export type AgentRun = z.infer<typeof agentRunSchema>;
 

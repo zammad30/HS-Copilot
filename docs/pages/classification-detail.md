@@ -255,3 +255,10 @@ None. CD-1 to CD-10 are resolved above.
 - Deviation: print text uses `--ink` and `--text` (near black from the tokens), not pure black, because design.md forbids raw color values.
 
 **Title (step 7b)**: "{description} · Classification | HS Copilot", fallback "Classification | HS Copilot".
+
+## Real API (step 2)
+
+- A record with no result yet (`suggestedCode: ""`, the API still researching) shows "Pending" in place of the code, no Copy code button, all four decision buttons disabled with the note "Decisions are available when the research finishes.", and the "No candidates yet" empty state offers "View progress" (to `/app/classify/new?run=<agentRunId>`) when the record has an `agentRunId`.
+- Analysts see the same buttons disabled with "Only reviewers and admins can make decisions." A 403 `forbidden` or 409 `invalid_state` from the API shows the matching plain-language line instead of the generic one.
+- Override compares the chosen code with the current one by digits only, so `8518300000` and `8518.30.0000` are the same code.
+- "Assign to" lists active members only (the API refuses an invited one).

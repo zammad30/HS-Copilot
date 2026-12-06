@@ -6,6 +6,7 @@ import { Select } from "@/shared/ui/Select";
 import { Textarea } from "@/shared/ui/Textarea";
 import { Button } from "@/shared/ui/Button";
 import type { useReviewDecision } from "../api/useReviewDecision";
+import { decisionErrorMessage } from "../model/decisionError";
 import { fieldErrorsFrom, requestInfoFormSchema } from "../model/decision.schema";
 import styles from "./DecisionDialog.module.scss";
 
@@ -72,7 +73,7 @@ export function RequestInfoDialog({
           handleOpenChange(false);
           onRequested();
         },
-        onError: () => setSubmitError("We couldn't save your decision. Try again."),
+        onError: (error) => setSubmitError(decisionErrorMessage(error)),
       },
     );
   }
