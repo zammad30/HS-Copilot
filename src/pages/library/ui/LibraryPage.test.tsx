@@ -6,6 +6,7 @@ import { useClassifications } from "@/entities/classification";
 import type { Classification } from "@/entities/classification";
 import { useReviewDecision } from "@/features/review-decision";
 import { useDeleteClassification } from "@/features/delete-classification";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "@/shared/ui/Toast";
 import { LibraryPage } from "./LibraryPage";
 
@@ -86,10 +87,13 @@ function renderLibrary(initialPath = "/app/library") {
     ],
     { initialEntries: [initialPath] },
   );
+  // ExportButton runs its own mutation, so a client is needed even though the list is mocked.
   return render(
-    <ToastProvider>
-      <RouterProvider router={router} />
-    </ToastProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </QueryClientProvider>,
   );
 }
 

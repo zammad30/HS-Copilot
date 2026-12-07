@@ -24,6 +24,7 @@ import {
   parsePageParam,
   parseStatusParam,
 } from "../model/libraryParams";
+import { ExportButton } from "./ExportButton";
 import styles from "./LibraryPage.module.scss";
 
 const DEBOUNCE_MS = 300;
@@ -164,11 +165,21 @@ export function LibraryPage() {
             />
           </div>
         )}
-        {hasActiveFilters && (
-          <Button variant="secondary" onClick={handleClearFilters} className={styles.clearFilters}>
-            Clear filters
-          </Button>
-        )}
+        <div className={styles.actions}>
+          <ExportButton
+            filters={{
+              search: qParam || undefined,
+              status: statuses.length > 0 ? statuses : undefined,
+              expiring: isExpiring || undefined,
+              sort: "-updatedAt",
+            }}
+          />
+          {hasActiveFilters && (
+            <Button variant="secondary" onClick={handleClearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
       </div>
 
       {isError ? (

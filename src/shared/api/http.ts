@@ -42,7 +42,14 @@ export function setUnauthenticatedHandler(handler: UnauthenticatedHandler): void
   unauthenticatedHandler = handler;
 }
 
+/** A file response (the CSV export): the bytes plus the headers the caller may need. */
+export interface DownloadedFile {
+  blob: Blob;
+  headers: Headers;
+}
+
 interface RequestOptions {
+  responseType?: "json" | "blob";
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
@@ -98,6 +105,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     });
   }
 
+  // A successful file response is not JSON; an error response always is, even on a file route.
+  if (response.ok && options.responseType === "blob") {
+    return { blob: await response.blob(), headers: response.headers } as T;
+  }
+
   const payload: unknown = await response.json().catch(() => undefined);
 
   if (!response.ok) {
@@ -119,6 +131,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 export const http = {
   get: <T>(path: string, options?: Omit<RequestOptions, "method" | "body">) =>
     request<T>(path, { ...options, method: "GET" }),
+  getFile: (path: string, options?: Omit<RequestOptions, "method" | "body" | "responseType">) =>
+    request<DownloadedFile>(path, { ...options, method: "GET", responseType: "blob" }),
   post: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, "method" | "body">) =>
     request<T>(path, { ...options, method: "POST", body }),
   patch: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, "method" | "body">) =>

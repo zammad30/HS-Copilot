@@ -34,7 +34,11 @@ Check here before creating any component. Update this file whenever a shared or 
 
 ## entities/*/ui
 
-`classification`: ClassificationStatusBadge, ClassificationCode (`classification`, `size?`, `className?`: the record's code in `CodeText`, or a plain muted "Pending" label while `suggestedCode` is empty; used by the table, Home and the detail page), CodeText (`size="default"|"hero"`, mono font, tabular numerals; `ConfidenceMeter` not built - the raw shared `Meter` is used directly, as Home already does). `batch`: BatchProgress. `member`: RoleSelect, MemberAvatar. `workspace`: PlanLimitNotice (`message`, optional `id` for aria-describedby; composes the shared Banner, not dismissible, plus a "See plans" link to `routes.pricing`; used by Classify new, Batch upload, Settings Members and Review rules).
+`classification`: ClassificationStatusBadge, ClassificationCode (`classification`, `size?`, `className?`: the record's code in `CodeText`, or a plain muted "Pending" label while `suggestedCode` is empty; used by the table, Home and the detail page), CodeText (`size="default"|"hero"`, mono font, tabular numerals; `ConfidenceMeter` not built - the raw shared `Meter` is used directly, as Home already does). `batch`: no UI yet (the progress banner lives in `pages/batch-review`). `member`: RoleSelect, MemberAvatar. `workspace`: PlanLimitNotice (`message`, optional `id` for aria-describedby; composes the shared Banner, not dismissible, plus a "See plans" link to `routes.pricing`; used by Classify new, Batch upload, Settings Members and Review rules).
+
+## pages (page-local components worth knowing)
+
+`pages/library`: ExportButton (`filters`, `className?`): "Export CSV" for the Library toolbar; downloads the filtered list through `http.getFile`, toasts when the API truncated it. Not a feature slice because only Library uses it.
 
 ## widgets
 

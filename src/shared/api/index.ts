@@ -7,5 +7,7 @@ export {
   setUnauthenticatedHandler,
   parseResponse,
 } from "./http";
+export type { DownloadedFile } from "./http";
+export { filenameFromContentDisposition } from "./contentDisposition";
 export { isServerUnavailableError } from "./errors";
 export { useWakeBackend } from "./useWakeBackend";
