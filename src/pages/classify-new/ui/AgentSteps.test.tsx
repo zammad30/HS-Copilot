@@ -38,4 +38,20 @@ describe("AgentSteps", () => {
     const liveRegion = container.querySelector('[aria-live="polite"]');
     expect(liveRegion).toHaveTextContent("");
   });
+
+  it("renders a failed step with its detail", () => {
+    render(
+      <AgentSteps
+        steps={[
+          {
+            id: "search",
+            title: "Search tariff headings",
+            detail: "The search failed",
+            state: "failed",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("The search failed")).toBeInTheDocument();
+  });
 });

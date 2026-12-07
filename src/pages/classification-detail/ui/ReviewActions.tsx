@@ -2,13 +2,15 @@ import type { RefObject } from "react";
 import { Check, CircleHelp, PencilLine, XCircle } from "lucide-react";
 import { Button } from "@/shared/ui/Button";
 import type { Classification } from "@/entities/classification";
-import { effectiveCode } from "@/entities/classification";
+import { effectiveCode, hasResult } from "@/entities/classification";
 import styles from "./ReviewActions.module.scss";
 
 export interface ReviewActionsProps {
   classification: Classification;
   approvedByName?: string;
   isPending: boolean;
+  /** False for analysts: they can read records but not decide. */
+  canDecide: boolean;
   decisionError?: string;
   onApprove: () => void;
   onOpenReject: () => void;
@@ -23,6 +25,7 @@ export function ReviewActions({
   classification,
   approvedByName,
   isPending,
+  canDecide,
   decisionError,
   onApprove,
   onOpenReject,
@@ -33,6 +36,15 @@ export function ReviewActions({
   requestInfoTriggerRef,
 }: ReviewActionsProps) {
   const code = effectiveCode(classification);
+  const hasCode = hasResult(classification);
+  // A record with no result yet cannot be decided (the API answers 409 invalid_state), and an
+  // analyst's decisions are refused with 403.
+  const isLocked = isPending || !hasCode || !canDecide;
+  const lockNote = !hasCode
+    ? "Decisions are available when the research finishes."
+    : !canDecide
+      ? "Only reviewers and admins can make decisions."
+      : undefined;
 
   return (
     <div className={styles.row} role="group" aria-label="Review actions">
@@ -50,10 +62,10 @@ export function ReviewActions({
           variant="approve"
           icon={<Check aria-hidden="true" />}
           isLoading={isPending}
-          disabled={isPending}
+          disabled={isLocked}
           onClick={onApprove}
         >
-          {`Approve ${code}`}
+          {hasCode ? `Approve ${code}` : "Approve"}
         </Button>
       )}
 
@@ -61,7 +73,7 @@ export function ReviewActions({
         ref={overrideTriggerRef}
         variant="secondary"
         icon={<PencilLine aria-hidden="true" />}
-        disabled={isPending}
+        disabled={isLocked}
         onClick={onOpenOverride}
       >
         Override code
@@ -71,7 +83,7 @@ export function ReviewActions({
         ref={rejectTriggerRef}
         variant="reject"
         icon={<XCircle aria-hidden="true" />}
-        disabled={isPending}
+        disabled={isLocked}
         onClick={onOpenReject}
       >
         Reject
@@ -81,11 +93,13 @@ export function ReviewActions({
         ref={requestInfoTriggerRef}
         variant="secondary"
         icon={<CircleHelp aria-hidden="true" />}
-        disabled={isPending}
+        disabled={isLocked}
         onClick={onOpenRequestInfo}
       >
         Ask for more info
       </Button>
+
+      {lockNote && <p className={styles.lockNote}>{lockNote}</p>}
 
       {decisionError && (
         <p role="alert" className={styles.decisionError}>

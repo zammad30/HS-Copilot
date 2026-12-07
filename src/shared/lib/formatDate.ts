@@ -87,3 +87,20 @@ export function formatRelativeStart(iso: string, now: Date = new Date()): string
   if (diff === 1) return `yesterday at ${timeFormatter.format(date)}`;
   return `on ${shortDateFormatter.format(date)}`;
 }
+
+const secondFormat = new Intl.NumberFormat("en", {
+  style: "unit",
+  unit: "second",
+  unitDisplay: "long",
+});
+const minuteFormat = new Intl.NumberFormat("en", {
+  style: "unit",
+  unit: "minute",
+  unitDisplay: "long",
+});
+
+/** A wait time for people: "30 seconds" below a minute, otherwise whole minutes rounded up. */
+export function formatWait(seconds: number): string {
+  const safe = Math.max(1, Math.ceil(seconds));
+  return safe < 60 ? secondFormat.format(safe) : minuteFormat.format(Math.ceil(safe / 60));
+}

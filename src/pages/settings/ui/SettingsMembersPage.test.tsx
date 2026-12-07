@@ -74,13 +74,21 @@ describe("SettingsMembersPage", () => {
     await user.type(within(dialog).getByLabelText("Email"), "new.hire@northwind.example");
     await user.click(within(dialog).getByRole("button", { name: "Send invite" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Invitation sent");
+    // The API shows the invite token once, so the link is offered instead of a plain toast.
+    const linkDialog = await screen.findByRole("dialog", { name: "Invite link" });
+    expect(within(linkDialog).getByLabelText("Invite link")).toHaveValue(
+      `${window.location.origin}/accept-invite?token=mock-invite-token`,
+    );
+    await user.click(within(linkDialog).getByRole("button", { name: "Done" }));
     expect(await screen.findByText("new.hire@northwind.example")).toBeInTheDocument();
     expect(screen.getByText("Invited")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Actions for New Hire" }));
     await user.click(await screen.findByRole("menuitem", { name: "Resend invite" }));
-    expect(await screen.findByText("Invitation sent again")).toBeInTheDocument();
+    const resendDialog = await screen.findByRole("dialog", { name: "Invite link" });
+    expect(within(resendDialog).getByLabelText("Invite link")).toHaveValue(
+      `${window.location.origin}/accept-invite?token=mock-resent-token`,
+    );
   }, 15000);
 
   it("changes a member's role", async () => {

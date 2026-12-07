@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldErrorsFrom, resetSchema, signInSchema, signUpSchema } from "./auth.schema";
+import { fieldErrorsFrom, signInSchema, signUpSchema } from "./auth.schema";
 
 describe("signInSchema", () => {
   it("accepts a valid email and any non-empty password", () => {
@@ -68,13 +68,6 @@ describe("signUpSchema", () => {
   });
 });
 
-describe("resetSchema", () => {
-  it("only requires a valid email", () => {
-    expect(resetSchema.safeParse({ email: "alex@company.com" }).success).toBe(true);
-    expect(resetSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
-  });
-});
-
 describe("fieldErrorsFrom", () => {
   it("returns an empty object for a successful parse", () => {
     const result = signInSchema.safeParse({ email: "alex@company.com", password: "x" });
@@ -85,5 +78,25 @@ describe("fieldErrorsFrom", () => {
     const result = signUpSchema.safeParse({ name: "", email: "bad", password: "a" });
     const errors = fieldErrorsFrom(result);
     expect(Object.keys(errors)).toEqual(["name", "email", "password"]);
+  });
+});
+
+describe("field limits the API enforces", () => {
+  it("caps the sign-in password at 128 characters and does not trim it", () => {
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "x".repeat(128) }).success).toBe(
+      true,
+    );
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "x".repeat(129) }).success).toBe(
+      false,
+    );
+    const spaced = signInSchema.parse({ email: "a@b.co", password: "  pass  " });
+    expect(spaced.password).toBe("  pass  ");
+  });
+
+  it("caps the sign-up name at 100 and the password at 128", () => {
+    const valid = { name: "Alex", email: "a@b.co", password: "longenough" };
+    expect(signUpSchema.safeParse({ ...valid, name: "n".repeat(100) }).success).toBe(true);
+    expect(signUpSchema.safeParse({ ...valid, name: "n".repeat(101) }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, password: "p".repeat(129) }).success).toBe(false);
   });
 });

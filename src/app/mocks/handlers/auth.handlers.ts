@@ -29,7 +29,29 @@ export const authHandlers = [
     await randomLatency();
     return (
       forcedErrorResponse(request) ??
-      HttpResponse.json({ session: buildSessionFixture(await readEmail(request)) })
+      HttpResponse.json({ session: buildSessionFixture(await readEmail(request)) }, { status: 201 })
+    );
+  }),
+
+  http.post(`${env.apiBaseUrl}/auth/accept-invite`, async ({ request }) => {
+    await randomLatency();
+    const forcedError = forcedErrorResponse(request);
+    if (forcedError) return forcedError;
+
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => ({}))) as { token?: unknown; name?: unknown };
+    if (typeof body.token !== "string" || body.token === "") {
+      return HttpResponse.json(
+        { error: { code: "invalid_invite", message: "This invite is not valid." } },
+        { status: 400 },
+      );
+    }
+    const name = typeof body.name === "string" ? body.name : "New member";
+    return HttpResponse.json(
+      { session: { ...buildSessionFixture("invited@hs-copilot.test"), name, role: "reviewer" } },
+      { status: 201 },
     );
   }),
 

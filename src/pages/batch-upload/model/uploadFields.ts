@@ -22,7 +22,7 @@ export const MAPPING_FIELDS: MappingFieldConfig[] = [
   {
     field: "sku",
     label: "SKU / reference",
-    required: true,
+    required: false,
     aliases: ["sku", "reference", "ref"],
   },
   {

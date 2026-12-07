@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+const PASSWORD_MAX = 128;
+
+const nameField = z
+  .string()
+  .trim()
+  .min(1, "Enter your full name.")
+  .max(100, "Name must be at most 100 characters.");
+
+const newPasswordField = z
+  .string()
+  .min(8, "Password must be at least 8 characters.")
+  .max(PASSWORD_MAX, "Password must be at most 128 characters.");
+
 const emailField = z
   .string()
   .trim()
@@ -8,22 +21,27 @@ const emailField = z
 
 export const signInSchema = z.object({
   email: emailField,
-  password: z.string().min(1, "Enter your password."),
+  // The password is sent exactly as typed: no trim, no composition rules (docs/api-contract.md).
+  password: z
+    .string()
+    .min(1, "Enter your password.")
+    .max(PASSWORD_MAX, "Password must be at most 128 characters."),
 });
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Enter your full name."),
+  name: nameField,
   email: emailField,
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: newPasswordField,
 });
 
-export const resetSchema = z.object({
-  email: emailField,
+export const acceptInviteSchema = z.object({
+  name: nameField,
+  password: newPasswordField,
 });
 
+export type AcceptInviteValues = z.infer<typeof acceptInviteSchema>;
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
-export type ResetValues = z.infer<typeof resetSchema>;
 
 /** Maps a failed zod parse to one error message per field, keyed by the first path segment. */
 export function fieldErrorsFrom(result: z.ZodSafeParseResult<unknown>): Record<string, string> {

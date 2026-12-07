@@ -99,4 +99,18 @@ export const agentRunsHandlers = [
 
     return HttpResponse.json(result.run);
   }),
+
+  // The mock never fails a run, so a retry is always "a run that did not fail": 409 invalid_state.
+  http.post(`${env.apiBaseUrl}/agent-runs/:id/retry`, async ({ request, params }) => {
+    await randomLatency();
+    await applyForceDelay(request);
+    const forcedError = forcedErrorResponse(request);
+    if (forcedError) return forcedError;
+
+    if (!pollAgentRun(String(params.id))) return notFound();
+    return HttpResponse.json(
+      { error: { code: "invalid_state", message: "This run has not failed." } },
+      { status: 409 },
+    );
+  }),
 ];

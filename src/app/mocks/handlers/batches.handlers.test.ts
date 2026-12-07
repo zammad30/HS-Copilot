@@ -77,20 +77,23 @@ describe("batches handlers", () => {
   it("POST /batches/:id/bulk-approve approves items at or above the threshold", async () => {
     const items = await http.get<ClassificationListResponse>(`/batches/${SEED_BATCH_ID}/items`);
     const eligible = items.items.filter(
-      (item: Classification) => item.confidence >= 80 && item.status !== "approved",
+      (item: Classification) => item.confidence >= 80 && item.status === "needs_review",
     );
 
-    const result = await http.post<{ approvedCount: number }>(
+    const result = await http.post<{ approved: number; skipped: number }>(
       `/batches/${SEED_BATCH_ID}/bulk-approve`,
       { minConfidence: 80 },
     );
-    expect(result.approvedCount).toBe(eligible.length);
+    expect(result.approved).toBe(eligible.length);
+    expect(result.skipped).toBe(items.items.length - eligible.length);
 
     const afterwards = await http.get<ClassificationListResponse>(
       `/batches/${SEED_BATCH_ID}/items`,
     );
     for (const item of afterwards.items) {
-      if (item.confidence >= 80) expect(item.status).toBe("approved");
+      if (eligible.some((candidate: Classification) => candidate.id === item.id)) {
+        expect(item.status).toBe("approved");
+      }
     }
   });
 

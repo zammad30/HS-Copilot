@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { useBatch, useBatchItems } from "@/entities/batch";
 import type { Batch } from "@/entities/batch";
 import { useReviewRules } from "@/entities/review-rule";
+import { useCanReview } from "@/entities/session";
 import type { Classification } from "@/entities/classification";
 import { useReviewDecision } from "@/features/review-decision";
 import { useDeleteClassification } from "@/features/delete-classification";
@@ -16,6 +17,10 @@ import { usePauseBatch, useResumeBatch, useBulkApprove } from "../api/useBatchCo
 vi.mock("@/entities/batch", async () => {
   const actual = await vi.importActual<typeof import("@/entities/batch")>("@/entities/batch");
   return { ...actual, useBatch: vi.fn(), useBatchItems: vi.fn() };
+});
+vi.mock("@/entities/session", async () => {
+  const actual = await vi.importActual<typeof import("@/entities/session")>("@/entities/session");
+  return { ...actual, useCanReview: vi.fn() };
 });
 vi.mock("@/entities/review-rule", async () => {
   const actual =
@@ -43,6 +48,7 @@ const mockedUseDelete = vi.mocked(useDeleteClassification);
 const mockedUsePause = vi.mocked(usePauseBatch);
 const mockedUseResume = vi.mocked(useResumeBatch);
 const mockedUseBulkApprove = vi.mocked(useBulkApprove);
+const mockedUseCanReview = vi.mocked(useCanReview);
 
 type BatchQueryResult = ReturnType<typeof useBatch>;
 type ItemsQueryResult = ReturnType<typeof useBatchItems>;
@@ -75,6 +81,7 @@ function makeBatch(overrides: Partial<Batch> = {}): Batch {
     filename: "june_apparel_import.csv",
     total: 10,
     classified: 4,
+    failed: 0,
     status: "processing",
     jurisdiction: "US_HTS",
     startedAt: "2026-11-19T13:00:00.000Z",
@@ -134,6 +141,7 @@ function renderPage(initialPath = "/app/batches/batch_1") {
 
 describe("BatchReviewPage", () => {
   beforeEach(() => {
+    mockedUseCanReview.mockReturnValue(true);
     mockedUseReviewRules.mockReturnValue(reviewRulesResult());
     mockedUseReviewDecision.mockReturnValue({
       mutate: vi.fn(),
@@ -157,7 +165,7 @@ describe("BatchReviewPage", () => {
     mockedUseBatch.mockReturnValue(batchResult({ isPending: true }));
     mockedUseBatchItems.mockReturnValue(itemsResult({ isPending: true }));
     renderPage();
-    expect(screen.queryByText(/classified/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/processed/)).not.toBeInTheDocument();
   });
 
   it("shows the progress banner with real status and Pause while processing", () => {
@@ -167,7 +175,7 @@ describe("BatchReviewPage", () => {
     );
     renderPage();
 
-    expect(screen.getByRole("status")).toHaveTextContent("4 of 10 classified · Processing");
+    expect(screen.getByRole("status")).toHaveTextContent("4 of 10 processed · Processing");
     expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
   });
 
@@ -180,7 +188,7 @@ describe("BatchReviewPage", () => {
     );
     renderPage();
 
-    expect(screen.queryByText(/classified/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/processed/)).not.toBeInTheDocument();
   });
 
   it("derives the bulk-approve count and threshold, and opens the confirm modal", async () => {
@@ -190,8 +198,8 @@ describe("BatchReviewPage", () => {
       itemsResult({
         data: {
           items: [
-            makeClassification({ id: "a", confidence: 95, status: "pending" }),
-            makeClassification({ id: "b", confidence: 60, status: "pending" }),
+            makeClassification({ id: "a", confidence: 95, status: "needs_review" }),
+            makeClassification({ id: "b", confidence: 60, status: "needs_review" }),
             makeClassification({ id: "c", confidence: 92, status: "approved" }),
           ],
           total: 3,
@@ -224,6 +232,98 @@ describe("BatchReviewPage", () => {
     renderPage();
 
     expect(screen.getByRole("button", { name: "Approve 0 above 90%" })).toBeDisabled();
+  });
+
+  it("counts failed rows as processed and shows only their count", () => {
+    mockedUseBatch.mockReturnValue(batchResult({ data: makeBatch({ classified: 4, failed: 2 }) }));
+    mockedUseBatchItems.mockReturnValue(
+      itemsResult({ data: { items: [], total: 0, page: 1, pageSize: 10 } }),
+    );
+    renderPage();
+
+    expect(screen.getByRole("status")).toHaveTextContent("6 of 10 processed (2 failed)");
+    expect(screen.getByText(/10 products/)).toHaveTextContent("2 failed");
+  });
+
+  it("keeps the failed count visible once the batch is complete, with no Pause or Resume", () => {
+    mockedUseBatch.mockReturnValue(
+      batchResult({ data: makeBatch({ status: "complete", classified: 8, failed: 2 }) }),
+    );
+    mockedUseBatchItems.mockReturnValue(
+      itemsResult({ data: { items: [], total: 0, page: 1, pageSize: 10 } }),
+    );
+    renderPage();
+
+    expect(screen.getByText(/10 products/)).toHaveTextContent("2 failed");
+    expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resume" })).not.toBeInTheDocument();
+  });
+
+  it("only counts rows waiting for review as eligible for bulk approve", () => {
+    mockedUseBatch.mockReturnValue(batchResult({ data: makeBatch() }));
+    mockedUseBatchItems.mockReturnValue(
+      itemsResult({
+        data: {
+          items: [
+            makeClassification({ id: "a", confidence: 95, status: "needs_review" }),
+            makeClassification({ id: "b", confidence: 96, status: "pending" }),
+            makeClassification({ id: "c", confidence: 97, status: "rejected" }),
+          ],
+          total: 3,
+          page: 1,
+          pageSize: 500,
+        },
+      }),
+    );
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Approve 1 above 90%" })).toBeEnabled();
+  });
+
+  it("disables bulk approve for an analyst and says why", () => {
+    mockedUseCanReview.mockReturnValue(false);
+    mockedUseBatch.mockReturnValue(batchResult({ data: makeBatch() }));
+    mockedUseBatchItems.mockReturnValue(
+      itemsResult({
+        data: {
+          items: [makeClassification({ confidence: 95, status: "needs_review" })],
+          total: 1,
+          page: 1,
+          pageSize: 500,
+        },
+      }),
+    );
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Approve 1 above 90%" })).toBeDisabled();
+    expect(screen.getByText("Only reviewers and admins can approve in bulk.")).toBeInTheDocument();
+  });
+
+  it("reports approved and skipped counts after a bulk approve", async () => {
+    const user = userEvent.setup();
+    mockedUseBulkApprove.mockReturnValue({
+      mutate: vi.fn((_threshold: number, options: { onSuccess: (r: unknown) => void }) =>
+        options.onSuccess({ approved: 3, skipped: 2 }),
+      ),
+      isPending: false,
+    } as unknown as ReturnType<typeof useBulkApprove>);
+    mockedUseBatch.mockReturnValue(batchResult({ data: makeBatch() }));
+    mockedUseBatchItems.mockReturnValue(
+      itemsResult({
+        data: {
+          items: [makeClassification({ confidence: 95, status: "needs_review" })],
+          total: 1,
+          page: 1,
+          pageSize: 500,
+        },
+      }),
+    );
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Approve 1 above 90%" }));
+    await user.click(screen.getByRole("button", { name: "Approve 1" }));
+
+    expect(await screen.findByText("3 classifications approved, 2 skipped")).toBeInTheDocument();
   });
 
   it("shows dedicated not-found copy with a link to upload a new batch for a 404", () => {

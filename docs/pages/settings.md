@@ -218,3 +218,9 @@ Read-only block on the General tab, between "Workspace defaults" and "Account". 
 - **States**: Skeleton while the workspace loads. If the workspace fails to load, nothing is shown for this block (no error); the rest of the form is unaffected.
 
 **Titles (step 7b)**: "Settings · General | HS Copilot", "Settings · Members | HS Copilot", "Settings · Review rules | HS Copilot".
+
+## Real API (step 3)
+
+- **Members**: the list asks for `pageSize=500`. Inviting (or "Resend invite") shows the one-time invite link in a dialog: `<origin>/accept-invite?token=<encodeURIComponent(token)>`, read-only, with "Copy link" (existing `useCopyToClipboard`) and "Done". The token travels only in the mutation result, never in the cached members list. With no token in the response the old "Invitation sent" toast is used. Role change and remove map 409 `cannot_modify_self` ("You can't change or remove your own account.") and 409 `last_admin` ("You can't remove or demote the last admin.") to plain toasts. The remove confirm says the account and its sessions are deleted and the email can be used again (for an invited member: the invite is deleted and its link stops working). No code compares `createdBy` with a user id.
+- **Review rules**: both thresholds must be numbers from 0 to 100 (an empty box is refused), and "Require review below" must not be higher than "Highlight for approval above".
+- **General**: workspace name is trimmed and must be 1 to 80 characters; display name at most 100.

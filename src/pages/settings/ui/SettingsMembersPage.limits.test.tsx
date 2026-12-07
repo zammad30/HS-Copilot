@@ -83,6 +83,8 @@ describe("SettingsMembersPage - seats", () => {
     await screen.findByText("4 of 5 people");
 
     await inviteViaDialog(user, "new.hire@northwind.example");
+    // The link dialog opens first; closing it brings the page back.
+    await user.click(await screen.findByRole("button", { name: "Done" }));
 
     expect(
       await screen.findByText("5 of 5 people", undefined, { timeout: 5000 }),
@@ -92,7 +94,7 @@ describe("SettingsMembersPage - seats", () => {
 
     await user.click(await screen.findByRole("button", { name: "Actions for New Hire" }));
     await user.click(await screen.findByRole("menuitem", { name: "Resend invite" }));
-    expect(await screen.findByText("Invitation sent again")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Invite link" })).toBeInTheDocument();
   }, 20000);
 
   it("updates the line after a member is removed", async () => {

@@ -4,6 +4,7 @@ import {
   formatFullDate,
   formatRelativeStart,
   formatTime,
+  formatWait,
   formatUpdatedDay,
 } from "./formatDate";
 
@@ -89,5 +90,22 @@ describe("formatFullDate", () => {
     const result = formatFullDate(new Date("2026-11-12T12:00:00.000Z").toISOString());
     expect(result).toContain("2026");
     expect(result).toContain("Nov");
+  });
+});
+
+describe("formatWait", () => {
+  it("shows seconds below a minute", () => {
+    expect(formatWait(30)).toBe("30 seconds");
+    expect(formatWait(1)).toBe("1 second");
+  });
+
+  it("rounds up to whole minutes from a minute", () => {
+    expect(formatWait(60)).toBe("1 minute");
+    expect(formatWait(61)).toBe("2 minutes");
+    expect(formatWait(900)).toBe("15 minutes");
+  });
+
+  it("never shows zero", () => {
+    expect(formatWait(0)).toBe("1 second");
   });
 });

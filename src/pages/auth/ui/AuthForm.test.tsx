@@ -97,18 +97,11 @@ describe("AuthForm - sign-up", () => {
 });
 
 describe("AuthForm - reset", () => {
-  it("shows the in-place confirmation without revealing whether the account exists", async () => {
-    const user = userEvent.setup();
+  it("says reset is disabled in this demo, with a disabled button and no email field", () => {
     renderAuthForm("reset");
 
-    await user.type(screen.getByLabelText("Work email"), "alex@company.com");
-    await user.click(screen.getByRole("button", { name: "Send reset link" }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByText("If that email matches a workspace, we’ve sent a reset link."),
-      ).toBeInTheDocument(),
-    );
+    expect(screen.getByText("Password reset is disabled in this demo.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset is disabled in this demo" })).toBeDisabled();
     expect(screen.queryByLabelText("Work email")).not.toBeInTheDocument();
   });
 });

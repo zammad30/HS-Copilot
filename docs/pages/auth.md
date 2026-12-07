@@ -148,3 +148,17 @@ This is the first page requiring an actual mutation, not just static content. Pe
 - Home still hands text to Classify new through `?q=`. It is a signed-in handoff, accepted as debt.
 
 **Landmarks (step 7b)**: `AuthShell` wraps the card and the note in `<main id="main-content">`; the header stays outside it. One `main` per auth page.
+
+## Real API (step: leave MSW)
+
+- **Session**: sign-in and sign-up set the in-memory session from `{session}`. The cookie is HttpOnly, so after a reload `SessionProvider` asks `GET /me` (real mode only) and `RequireSession` renders nothing until it answers. A 401 `unauthenticated` from any call clears the session and the query cache, and `RequireSession` sends the user to `/signin`. Wrong credentials (401 `invalid_credentials`) do not.
+- **Waking server**: in real mode `useWakeBackend` (`shared/api`) sends one silent `GET /health` when Landing, Sign in or Sign up loads. A network error, a timeout (30 s) or a 502, 503 or 504 on sign-in, sign-up, reset or accept-invite shows "The server is waking up. Try again in a minute." and keeps the form usable, password included. Public pages are never gated on health.
+- **Rate limit (429)**: "Too many attempts. Try again in N seconds or minutes." from `details.retryAfterSeconds`, falling back to `Retry-After`. The password is kept.
+- **Sign-up**: 409 `email_taken` shows an inline error on the email field. Passwords are sent exactly as typed (no trim) and capped at 128; names at 100; email at 254.
+- **Reset**: the API is demo mode and sends nothing. Description: "Password reset is disabled in this demo." Success text: "Password reset is disabled in this demo. No email was sent."
+- **Accept invite**: `/accept-invite?token=...`. The token is read with `URLSearchParams` and sent exactly as decoded (invite links are built with `encodeURIComponent`). A missing, empty or blank token shows "This invite link isn't valid" and the API is never called. 400 `invalid_invite` shows the same state. 409 `email_taken` and 429 show a banner. Success (201) signs in and goes to `/app`.
+- The accept-invite route is not an accepted `next` destination (same as the other auth routes).
+
+## Reset page (step 3)
+
+- Password reset is disabled in the demo, so the page no longer pretends to send anything: it shows "Password reset is disabled in this demo.", a disabled button labelled "Reset is disabled in this demo", and the "Back to sign in" link. There is no email field, no request, and no success or failure state. The `useResetPassword` mutation and `resetSchema` were removed.

@@ -30,6 +30,9 @@ const SignUpPage = lazy(() => import("@/pages/auth").then((m) => ({ default: m.S
 const ResetPasswordPage = lazy(() =>
   import("@/pages/auth").then((m) => ({ default: m.ResetPasswordPage })),
 );
+const AcceptInvitePage = lazy(() =>
+  import("@/pages/auth").then((m) => ({ default: m.AcceptInvitePage })),
+);
 const PrivacyPage = lazy(() => import("@/pages/legal").then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import("@/pages/legal").then((m) => ({ default: m.TermsPage })));
 const TryPage = lazy(() => import("@/pages/public-try").then((m) => ({ default: m.TryPage })));
@@ -100,6 +103,7 @@ export const appRoutes: RouteObject[] = [
       { path: routes.signIn, Component: SignInPage },
       { path: routes.signUp, Component: SignUpPage },
       { path: routes.resetPassword, Component: ResetPasswordPage },
+      { path: routes.acceptInvite, Component: AcceptInvitePage },
       { path: routes.privacy, Component: PrivacyPage },
       { path: routes.terms, Component: TermsPage },
       { path: routes.try, Component: TryPage },

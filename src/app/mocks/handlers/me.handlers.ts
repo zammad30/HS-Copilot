@@ -8,6 +8,20 @@ interface MePatchBody {
 }
 
 export const meHandlers = [
+  http.get(`${env.apiBaseUrl}/me`, async ({ request }) => {
+    await randomLatency();
+    await applyForceDelay(request);
+    const forcedError = forcedErrorResponse(request);
+    if (forcedError) return forcedError;
+
+    return HttpResponse.json({
+      userId: "user_mock_1",
+      email: "reviewer@hs-copilot.test",
+      name: meStore.name,
+      workspaces: [{ id: "workspace_mock_1", name: "Sample workspace", role: "admin" }],
+    });
+  }),
+
   http.patch(`${env.apiBaseUrl}/me`, async ({ request }) => {
     await randomLatency();
     await applyForceDelay(request);

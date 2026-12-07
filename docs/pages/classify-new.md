@@ -181,3 +181,7 @@ None. CN-1 to CN-6 are resolved above.
 - **Prefill precedence** on mount: (1) `?q=` text wins and leaves any saved draft untouched. (2) Otherwise, if a session exists, a valid draft from `pendingDescriptionDraft` (`entities/session`) fills the empty description, and the draft is cleared once it has been used. (3) An expired (30 minutes), corrupt or empty draft is ignored and cleared. With no session nothing is read or cleared. The Destination default is never touched.
 - The draft is read in the state initializer (a pure read, so there is no flash and React StrictMode's double run is harmless) and cleared in an effect.
 - The draft is capped at `DESCRIPTION_MAX_LENGTH` (1000, the form's own limit) and lives in sessionStorage only, never in the URL or router state. Signing out clears it.
+
+## Failed runs (real API, step 2)
+
+- A step can be `failed` and the run then carries `error: {code, message}`. Polling stops. The progress card shows the failed step, "The research stopped", the server's message, and a "Try again" button that calls `POST /agent-runs/:id/retry` (no quota used) and resumes polling. If the retry itself fails, "We couldn't retry. Try again." is shown and the failure stays.

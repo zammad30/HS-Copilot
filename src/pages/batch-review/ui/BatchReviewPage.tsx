@@ -15,6 +15,7 @@ import { Pagination } from "@/shared/ui/Pagination";
 import { useToast } from "@/shared/ui/Toast";
 import { ApiError } from "@/shared/api";
 import { useBatch, useBatchItems } from "@/entities/batch";
+import { useCanReview } from "@/entities/session";
 import { jurisdictionLabel } from "@/entities/classification";
 import type { Status } from "@/entities/classification";
 import { useReviewRules } from "@/entities/review-rule";
@@ -77,6 +78,7 @@ export function BatchReviewPage() {
   const batch = batchQuery.data;
   const reviewRulesQuery = useReviewRules();
   const threshold = reviewRulesQuery.data?.highlightAbove ?? DEFAULT_THRESHOLD;
+  const canBulkApprove = useCanReview();
 
   const itemsQuery = useBatchItems(id, {
     search: qParam || undefined,
@@ -90,8 +92,9 @@ export function BatchReviewPage() {
   // 500-row upload cap) to derive the bulk-approve count and the confirm
   // modal's copy - the filtered/paginated query above only has the current page.
   const allItemsQuery = useBatchItems(id, { pageSize: BULK_APPROVE_SCAN_SIZE });
+  // The API approves only rows waiting for review, so the count matches that, not "not approved".
   const eligibleCount = (allItemsQuery.data?.items ?? []).filter(
-    (item) => item.confidence >= threshold && item.status !== "approved",
+    (item) => item.confidence >= threshold && item.status === "needs_review",
   ).length;
 
   const pauseMutation = usePauseBatch(id);
@@ -103,6 +106,15 @@ export function BatchReviewPage() {
     batchQuery.error instanceof ApiError &&
     batchQuery.error.code === "not_found";
   const loadFailed = batchQuery.isError && !notFound;
+
+  // Pause and resume are refused with 409 once the batch has finished in the meantime.
+  function showControlError(error: unknown) {
+    show(
+      error instanceof ApiError && error.code === "invalid_state"
+        ? "This batch has already finished."
+        : "We couldn't update the batch. Try again.",
+    );
+  }
 
   function handleStatusChange(status: Status, checked: boolean) {
     const next = new Set(statuses);
@@ -135,11 +147,16 @@ export function BatchReviewPage() {
     bulkApproveMutation.mutate(threshold, {
       onSuccess: (result) => {
         setBulkModalOpen(false);
-        show(`${result.approvedCount} classifications approved`, { tone: "success" });
+        const skipped = result.skipped > 0 ? `, ${result.skipped} skipped` : "";
+        show(`${result.approved} classifications approved${skipped}`, { tone: "success" });
       },
-      onError: () => {
+      onError: (error) => {
         setBulkModalOpen(false);
-        show("We couldn't approve those classifications.");
+        show(
+          error instanceof ApiError && error.code === "forbidden"
+            ? "Only reviewers and admins can approve in bulk."
+            : "We couldn't approve those classifications.",
+        );
       },
     });
   }
@@ -188,7 +205,7 @@ export function BatchReviewPage() {
       <PageHeader
         eyebrow="Batch review"
         title={filename}
-        description={`${batch.total} products · ${jurisdictionLabel(batch.jurisdiction)} · Started ${formatRelativeStart(batch.startedAt)}`}
+        description={`${batch.total} products · ${jurisdictionLabel(batch.jurisdiction)} · Started ${formatRelativeStart(batch.startedAt)}${batch.failed > 0 ? ` · ${batch.failed} failed` : ""}`}
         action={
           <Button
             variant="secondary"
@@ -204,17 +221,24 @@ export function BatchReviewPage() {
         <Banner
           action={
             batch.status === "paused" ? (
-              <Button variant="ghost" onClick={() => resumeMutation.mutate()}>
+              <Button
+                variant="ghost"
+                onClick={() => resumeMutation.mutate(undefined, { onError: showControlError })}
+              >
                 Resume
               </Button>
             ) : (
-              <Button variant="ghost" onClick={() => pauseMutation.mutate()}>
+              <Button
+                variant="ghost"
+                onClick={() => pauseMutation.mutate(undefined, { onError: showControlError })}
+              >
                 Pause
               </Button>
             )
           }
         >
-          {batch.classified} of {batch.total} classified &middot;{" "}
+          {batch.classified + batch.failed} of {batch.total} processed
+          {batch.failed > 0 ? ` (${batch.failed} failed)` : ""} &middot;{" "}
           {batch.status === "processing"
             ? "Processing"
             : batch.status === "throttled"
@@ -226,12 +250,15 @@ export function BatchReviewPage() {
       <Button
         variant="approve"
         icon={<Check aria-hidden="true" size={16} />}
-        disabled={eligibleCount === 0}
+        disabled={eligibleCount === 0 || !canBulkApprove}
         onClick={() => setBulkModalOpen(true)}
         className={styles.bulkApprove}
       >
         Approve {eligibleCount} above {threshold}%
       </Button>
+      {!canBulkApprove && (
+        <p className={styles.bulkNote}>Only reviewers and admins can approve in bulk.</p>
+      )}
 
       <div className={styles.controls}>
         <SearchField

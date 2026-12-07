@@ -35,11 +35,13 @@ import {
   classifyNewFormSchema,
   fieldErrorsFrom,
 } from "../model/classifyNew.schema";
-import { isRunComplete, needsAnswer } from "../model/agentRun.lib";
+import { isRunComplete, isRunFailed, needsAnswer } from "../model/agentRun.lib";
 import type { AgentRunStep } from "../model/agentRun.schema";
 import { useCreateClassification } from "../api/useCreateClassification";
 import { useAnswerClarification } from "../api/useAnswerClarification";
 import { useAgentRun } from "../api/agentRuns.query";
+import { useRetryAgentRun } from "../api/useRetryAgentRun";
+import { RunFailure } from "./RunFailure";
 import { AgentSteps } from "./AgentSteps";
 import { ClarifyingQuestion } from "./ClarifyingQuestion";
 import styles from "./ClassifyNewPage.module.scss";
@@ -113,6 +115,7 @@ export function ClassifyNewPage() {
 
   const createMutation = useCreateClassification();
   const answerMutation = useAnswerClarification(runId ?? "");
+  const retryMutation = useRetryAgentRun(runId ?? "");
   const {
     data: run,
     isError: isRunError,
@@ -125,6 +128,7 @@ export function ClassifyNewPage() {
   const runActive = runId !== undefined && !isRunError;
   const complete = run !== undefined && isRunComplete(run);
   const awaitingAnswer = run !== undefined && needsAnswer(run);
+  const failed = run !== undefined && isRunFailed(run);
   const formDisabled = createMutation.isPending || (runActive && !complete);
 
   useEffect(() => {
@@ -151,6 +155,7 @@ export function ClassifyNewPage() {
     const fieldErrors = fieldErrorsFrom(result);
     setErrors(fieldErrors);
     if (!result.success) {
+      // Description comes first on the page; an attribute error is shown inline beside its field.
       descriptionRef.current?.focus();
       return;
     }
@@ -188,7 +193,7 @@ export function ClassifyNewPage() {
     answerMutation.mutate(optionIndex);
   }
 
-  const showWorking = runActive && !complete && !awaitingAnswer;
+  const showWorking = runActive && !complete && !awaitingAnswer && !failed;
 
   return (
     <div>
@@ -233,7 +238,7 @@ export function ClassifyNewPage() {
             </div>
 
             <div className={styles.fieldRow}>
-              <FormField label="Primary material (optional)">
+              <FormField label="Primary material (optional)" error={errors.material}>
                 <TextInput
                   value={material}
                   onChange={(event) => setMaterial(event.target.value)}
@@ -241,7 +246,7 @@ export function ClassifyNewPage() {
                   disabled={formDisabled}
                 />
               </FormField>
-              <FormField label="Intended use (optional)">
+              <FormField label="Intended use (optional)" error={errors.intendedUse}>
                 <TextInput
                   value={intendedUse}
                   onChange={(event) => setIntendedUse(event.target.value)}
@@ -345,6 +350,14 @@ export function ClassifyNewPage() {
           ) : (
             <>
               <AgentSteps steps={run?.steps ?? WAITING_STEPS} />
+              {run && failed && (
+                <RunFailure
+                  error={run.error}
+                  isRetrying={retryMutation.isPending}
+                  retryFailed={retryMutation.isError}
+                  onRetry={() => retryMutation.mutate()}
+                />
+              )}
               {run && awaitingAnswer && run.question && (
                 <ClarifyingQuestion
                   question={run.question}

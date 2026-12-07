@@ -7,6 +7,7 @@ import { Textarea } from "@/shared/ui/Textarea";
 import { Button } from "@/shared/ui/Button";
 import type { Candidate, Jurisdiction } from "@/entities/classification";
 import type { useReviewDecision } from "../api/useReviewDecision";
+import { decisionErrorMessage } from "../model/decisionError";
 import { createOverrideFormSchema, fieldErrorsFrom } from "../model/decision.schema";
 import styles from "./DecisionDialog.module.scss";
 
@@ -77,7 +78,7 @@ export function OverrideDialog({
           handleOpenChange(false);
           onOverridden();
         },
-        onError: () => setSubmitError("We couldn't save your decision. Try again."),
+        onError: (error) => setSubmitError(decisionErrorMessage(error)),
       },
     );
   }

@@ -200,14 +200,18 @@ export const batchesHandlers = [
     const minConfidence = typeof body.minConfidence === "number" ? body.minConfidence : 90;
 
     const items = batchClassifications(batch);
-    let approvedCount = 0;
+    let approved = 0;
+    let skipped = 0;
+    // Like the real API: only rows waiting for review at or above the threshold are approved.
     for (const item of items) {
-      if (item.status !== "approved" && item.confidence >= minConfidence) {
+      if (item.status === "needs_review" && item.confidence >= minConfidence) {
         applyApproveTransition(item, undefined, "Sam Rivera");
-        approvedCount += 1;
+        approved += 1;
+      } else {
+        skipped += 1;
       }
     }
 
-    return HttpResponse.json({ approvedCount });
+    return HttpResponse.json({ approved, skipped });
   }),
 ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Jurisdiction } from "../model/classification.schema";
-import { isValidHsCode } from "./hsCode";
+import { isSameHsCode, isValidHsCode, normalizeHsCode } from "./hsCode";
 
 const TEN_DIGIT: Jurisdiction[] = ["US_HTS", "EU_CN", "UK_UKGT", "CA_CCT", "AU_WT"];
 
@@ -41,5 +41,20 @@ describe("isValidHsCode", () => {
 
   it("ignores surrounding whitespace", () => {
     expect(isValidHsCode("  8518.30.0000  ", "US_HTS")).toBe(true);
+  });
+});
+
+describe("isSameHsCode", () => {
+  it("ignores dots, spaces and hyphens", () => {
+    expect(isSameHsCode("8518.30.0000", "8518300000")).toBe(true);
+    expect(isSameHsCode("8518 30 0000", "8518-30-0000")).toBe(true);
+  });
+
+  it("tells different codes apart", () => {
+    expect(isSameHsCode("8518.30.0000", "8518.40.0000")).toBe(false);
+  });
+
+  it("reduces a code to its digits", () => {
+    expect(normalizeHsCode(" 8518.30-00 00 ")).toBe("8518300000");
   });
 });

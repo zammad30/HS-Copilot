@@ -106,11 +106,16 @@ export function SettingsRulesPage() {
     const highlightValue = Number(highlightAbove);
     const reviewValue = Number(requireReviewBelow);
     const nextErrors: { highlightAbove?: string; requireReviewBelow?: string } = {};
-    if (!Number.isFinite(highlightValue) || highlightValue < 0 || highlightValue > 100) {
+    // An empty box converts to 0, so it is checked on its own text.
+    const isInRange = (text: string, value: number) =>
+      text.trim() !== "" && Number.isFinite(value) && value >= 0 && value <= 100;
+    if (!isInRange(highlightAbove, highlightValue)) {
       nextErrors.highlightAbove = "Enter a value from 0 to 100.";
     }
-    if (!Number.isFinite(reviewValue) || reviewValue < 0 || reviewValue > 100) {
+    if (!isInRange(requireReviewBelow, reviewValue)) {
       nextErrors.requireReviewBelow = "Enter a value from 0 to 100.";
+    } else if (!nextErrors.highlightAbove && reviewValue > highlightValue) {
+      nextErrors.requireReviewBelow = "Must not be higher than the highlight value.";
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;

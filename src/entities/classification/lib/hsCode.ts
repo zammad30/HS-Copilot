@@ -11,3 +11,13 @@ export function isValidHsCode(code: string, jurisdiction: Jurisdiction): boolean
   const digitCount = trimmed.replace(/\D/g, "").length;
   return getDestination(jurisdiction).allowedLengths.includes(digitCount);
 }
+
+/** The digits of a code with every separator removed: the form codes are compared in. */
+export function normalizeHsCode(code: string): string {
+  return code.replace(/\D/g, "");
+}
+
+/** True when two codes are the same number, whatever dots, spaces or hyphens they carry. */
+export function isSameHsCode(a: string, b: string): boolean {
+  return normalizeHsCode(a) === normalizeHsCode(b);
+}

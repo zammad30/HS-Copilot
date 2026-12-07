@@ -1,0 +1,31 @@
+@use "@/shared/styles/abstracts" as *;
+
+.block {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  color: var(--red);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.text {
+  margin: 0 0 var(--space-2);
+  color: var(--text);
+}
+
+.retryError {
+  margin: 0 0 var(--space-1);
+  color: var(--red);
+  font-size: 13px;
+  line-height: 20px;
+}

@@ -30,11 +30,15 @@ Check here before creating any component. Update this file whenever a shared or 
 
 ## shared/lib
 
-`useCopyToClipboard()` returns `copy(text, message)`: writes to the clipboard and shows a toast with `message`. Used by the classification table row menu and the detail page. `formatFullDate(iso)` in `formatDate.ts` gives a dated string with the year for printed records. `safeReturnPath(value)` returns an in-app path for a post-sign-in redirect or `/app` for anything not a known app route (see docs/pages/auth.md). `createExpiringSessionText(key, ttlMs)` returns `{ save, read, clear }` for a short text kept in sessionStorage, every call guarded, with a lifetime and a length cap; `entities/session` binds it as `pendingDescriptionDraft` (30 minutes, cleared on sign-out, read by Classify new).
+`useCopyToClipboard()` returns `copy(text, message)`: writes to the clipboard and shows a toast with `message`. Used by the classification table row menu and the detail page. `formatFullDate(iso)` in `formatDate.ts` gives a dated string with the year for printed records. `safeReturnPath(value)` returns an in-app path for a post-sign-in redirect or `/app` for anything not a known app route (see docs/pages/auth.md). `createExpiringSessionText(key, ttlMs)` returns `{ save, read, clear }` for a short text kept in sessionStorage, every call guarded, with a lifetime and a length cap; `entities/session` binds it as `pendingDescriptionDraft` (30 minutes, cleared on sign-out, read by Classify new). `useWakeBackend()` (in `shared/api`) sends one silent `GET /health` per page load in real mode (Landing, Sign in, Sign up). `formatWait(seconds)` (in `formatDate.ts`) gives "30 seconds" or "N minutes" for a rate-limit wait. `shared/api` also exports `isServerUnavailableError(error)` (no connection, timeout, 502/503/504, or a 5xx without an error envelope) and `setUnauthenticatedHandler`.
 
 ## entities/*/ui
 
-`classification`: ClassificationStatusBadge, CodeText (`size="default"|"hero"`, mono font, tabular numerals; `ConfidenceMeter` not built - the raw shared `Meter` is used directly, as Home already does). `batch`: BatchProgress. `member`: RoleSelect, MemberAvatar. `workspace`: PlanLimitNotice (`message`, optional `id` for aria-describedby; composes the shared Banner, not dismissible, plus a "See plans" link to `routes.pricing`; used by Classify new, Batch upload, Settings Members and Review rules).
+`classification`: ClassificationStatusBadge, ClassificationCode (`classification`, `size?`, `className?`: the record's code in `CodeText`, or a plain muted "Pending" label while `suggestedCode` is empty; used by the table, Home and the detail page), CodeText (`size="default"|"hero"`, mono font, tabular numerals; `ConfidenceMeter` not built - the raw shared `Meter` is used directly, as Home already does). `batch`: no UI yet (the progress banner lives in `pages/batch-review`). `member`: RoleSelect, MemberAvatar. `workspace`: PlanLimitNotice (`message`, optional `id` for aria-describedby; composes the shared Banner, not dismissible, plus a "See plans" link to `routes.pricing`; used by Classify new, Batch upload, Settings Members and Review rules).
+
+## pages (page-local components worth knowing)
+
+`pages/library`: ExportButton (`filters`, `className?`): "Export CSV" for the Library toolbar; downloads the filtered list through `http.getFile`, toasts when the API truncated it. Not a feature slice because only Library uses it.
 
 ## widgets
 

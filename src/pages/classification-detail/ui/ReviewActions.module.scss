@@ -40,6 +40,14 @@
   background: var(--green);
 }
 
+.lockNote {
+  width: 100%;
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
 .decisionError {
   width: 100%;
   margin-top: var(--space-1);

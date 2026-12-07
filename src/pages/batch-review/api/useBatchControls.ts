@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { http, parseResponse } from "@/shared/api";
 import { batchSchema, batchKeys } from "@/entities/batch";
 import { classificationKeys } from "@/entities/classification";
@@ -30,18 +31,15 @@ export function useResumeBatch(id: string) {
   });
 }
 
-export interface BulkApproveResult {
-  approvedCount: number;
-}
+const bulkApproveResultSchema = z.object({ approved: z.number(), skipped: z.number() });
+export type BulkApproveResult = z.infer<typeof bulkApproveResultSchema>;
 
 export function useBulkApprove(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (minConfidence: number) => {
-      const data = await http.post<BulkApproveResult>(`/batches/${id}/bulk-approve`, {
-        minConfidence,
-      });
-      return data;
+      const data = await http.post(`/batches/${id}/bulk-approve`, { minConfidence });
+      return parseResponse(bulkApproveResultSchema, data);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: batchKeys.detail(id) });
