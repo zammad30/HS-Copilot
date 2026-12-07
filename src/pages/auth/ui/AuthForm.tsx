@@ -9,12 +9,11 @@ import { Button } from "@/shared/ui/Button";
 import { Banner } from "@/shared/ui/Banner";
 import { routes } from "@/shared/config";
 import { useSetSession } from "@/entities/session";
-import { fieldErrorsFrom, resetSchema, signInSchema, signUpSchema } from "../model/auth.schema";
+import { fieldErrorsFrom, signInSchema, signUpSchema } from "../model/auth.schema";
 import { authErrorMessage, isEmailTaken, isRetryableAuthError } from "../model/authErrors";
 import { returnPathFrom, withReturnPath } from "../model/returnPath";
 import { useSignIn } from "../api/signIn.mutation";
 import { useSignUp } from "../api/signUp.mutation";
-import { useResetPassword } from "../api/resetPassword.mutation";
 import styles from "./AuthForm.module.scss";
 
 export type AuthMode = "sign-in" | "sign-up" | "reset";
@@ -43,14 +42,13 @@ const COPY: Record<
     eyebrow: "Reset password",
     title: "Reset your password",
     description: "Password reset is disabled in this demo.",
-    submitLabel: "Send reset link",
+    submitLabel: "Reset is disabled in this demo",
   },
 };
 
-const BANNER_COPY: Record<AuthMode, string> = {
+const BANNER_COPY: Record<Exclude<AuthMode, "reset">, string> = {
   "sign-in": "We couldn't sign you in. Check your email and password and try again.",
   "sign-up": "We couldn't create your account. Check your details and try again.",
-  reset: "We couldn't send the reset link. Try again.",
 };
 
 export function AuthForm({ mode }: AuthFormProps) {
@@ -64,7 +62,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | undefined>(undefined);
-  const [resetSent, setResetSent] = useState(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -72,9 +69,8 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const signIn = useSignIn();
   const signUp = useSignUp();
-  const resetPassword = useResetPassword();
 
-  const pending = signIn.isPending || signUp.isPending || resetPassword.isPending;
+  const pending = signIn.isPending || signUp.isPending;
   const copy = COPY[mode];
 
   function focusFirstInvalid(fieldErrors: Record<string, string>) {
@@ -133,31 +129,6 @@ export function AuthForm({ mode }: AuthFormProps) {
       });
       return;
     }
-
-    const result = resetSchema.safeParse({ email });
-    const fieldErrors = fieldErrorsFrom(result);
-    setErrors(fieldErrors);
-    if (!result.success) {
-      focusFirstInvalid(fieldErrors);
-      return;
-    }
-    resetPassword.mutate(result.data, {
-      onSuccess: () => setResetSent(true),
-      onError: (error) => setBannerError(authErrorMessage(error, BANNER_COPY.reset)),
-    });
-  }
-
-  if (mode === "reset" && resetSent) {
-    return (
-      <>
-        <Eyebrow>{copy.eyebrow}</Eyebrow>
-        <h1>{copy.title}</h1>
-        <p>Password reset is disabled in this demo. No email was sent.</p>
-        <Link className={styles.backLink} to={routes.signIn}>
-          <ArrowLeft size={16} aria-hidden="true" /> Back to sign in
-        </Link>
-      </>
-    );
   }
 
   return (
@@ -182,17 +153,19 @@ export function AuthForm({ mode }: AuthFormProps) {
           </FormField>
         )}
 
-        <FormField label="Work email" error={errors.email}>
-          <TextInput
-            ref={emailRef}
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="alex@company.com"
-            autoComplete="email"
-            disabled={pending}
-          />
-        </FormField>
+        {mode !== "reset" && (
+          <FormField label="Work email" error={errors.email}>
+            <TextInput
+              ref={emailRef}
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="alex@company.com"
+              autoComplete="email"
+              disabled={pending}
+            />
+          </FormField>
+        )}
 
         {mode !== "reset" && (
           <FormField label="Password" error={errors.password}>
@@ -214,7 +187,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Link>
         )}
 
-        <Button type="submit" isLoading={pending} disabled={pending}>
+        <Button type="submit" isLoading={pending} disabled={pending || mode === "reset"}>
           {copy.submitLabel}
         </Button>
       </form>

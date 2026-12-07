@@ -37,6 +37,10 @@ function validationError(message: string, details?: Record<string, string>): Res
   );
 }
 
+function stateConflict(code: "cannot_modify_self" | "last_admin", message: string): Response {
+  return HttpResponse.json({ error: { code, message } }, { status: 409 });
+}
+
 function countAdmins(): number {
   return membersStore.filter((member) => member.role === "admin").length;
 }
@@ -91,7 +95,14 @@ export const membersHandlers = [
     const existing = membersStore.find(
       (member) => member.email.toLowerCase() === email.toLowerCase(),
     );
-    if (existing) return HttpResponse.json(existing);
+    if (existing) {
+      // A resend of an invited member issues a new token, shown once.
+      return HttpResponse.json(
+        existing.status === "invited"
+          ? { ...existing, inviteToken: "mock-resent-token" }
+          : existing,
+      );
+    }
 
     const limits = currentPlanLimits();
     const used = seatsUsed();
@@ -107,7 +118,7 @@ export const membersHandlers = [
       status: "invited",
     };
     membersStore.push(newMember);
-    return HttpResponse.json(newMember, { status: 201 });
+    return HttpResponse.json({ ...newMember, inviteToken: "mock-invite-token" }, { status: 201 });
   }),
 
   http.patch(`${env.apiBaseUrl}/members/:id`, async ({ request, params }) => {
@@ -126,7 +137,7 @@ export const membersHandlers = [
     }
 
     if (member.role === "admin" && role !== "admin" && countAdmins() <= 1) {
-      return validationError("You can't demote the last admin.");
+      return stateConflict("last_admin", "You can't demote the last admin.");
     }
 
     member.role = role as MemberFixture["role"];
@@ -144,10 +155,10 @@ export const membersHandlers = [
     const member = membersStore[index];
 
     if (member.email.toLowerCase() === actorEmail) {
-      return validationError("You can't remove yourself.");
+      return stateConflict("cannot_modify_self", "You can't remove yourself.");
     }
     if (member.role === "admin" && countAdmins() <= 1) {
-      return validationError("You can't remove the last admin.");
+      return stateConflict("last_admin", "You can't remove the last admin.");
     }
 
     membersStore.splice(index, 1);

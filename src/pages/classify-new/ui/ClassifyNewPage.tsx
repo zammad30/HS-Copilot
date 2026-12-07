@@ -155,6 +155,7 @@ export function ClassifyNewPage() {
     const fieldErrors = fieldErrorsFrom(result);
     setErrors(fieldErrors);
     if (!result.success) {
+      // Description comes first on the page; an attribute error is shown inline beside its field.
       descriptionRef.current?.focus();
       return;
     }
@@ -237,7 +238,7 @@ export function ClassifyNewPage() {
             </div>
 
             <div className={styles.fieldRow}>
-              <FormField label="Primary material (optional)">
+              <FormField label="Primary material (optional)" error={errors.material}>
                 <TextInput
                   value={material}
                   onChange={(event) => setMaterial(event.target.value)}
@@ -245,7 +246,7 @@ export function ClassifyNewPage() {
                   disabled={formDisabled}
                 />
               </FormField>
-              <FormField label="Intended use (optional)">
+              <FormField label="Intended use (optional)" error={errors.intendedUse}>
                 <TextInput
                   value={intendedUse}
                   onChange={(event) => setIntendedUse(event.target.value)}

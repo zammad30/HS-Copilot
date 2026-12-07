@@ -119,9 +119,13 @@ export function ClassificationTable({
     {
       key: "confidence",
       header: "Confidence",
-      render: (item) => (
-        <Meter value={item.confidence} aria-label={`${item.confidence}% confidence`} />
-      ),
+      render: (item) =>
+        hasResult(item) ? (
+          <Meter value={item.confidence} aria-label={`${item.confidence}% confidence`} />
+        ) : (
+          // No result yet means no confidence: a 0% meter would read as a real score.
+          <span className={styles.noValue}>-</span>
+        ),
     },
     {
       key: "status",

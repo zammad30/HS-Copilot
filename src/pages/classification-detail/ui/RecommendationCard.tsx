@@ -49,13 +49,15 @@ export function RecommendationCard({ classification, onOpenEvidence }: Recommend
             {classification.overridden && <StatusIndicator status="overridden" />}
           </div>
         </div>
-        <div className={styles.confidenceBlock}>
-          <span className={styles.label}>Overall confidence</span>
-          <Meter
-            value={classification.confidence}
-            aria-label={`${classification.confidence}% overall confidence`}
-          />
-        </div>
+        {hasResult(classification) && (
+          <div className={styles.confidenceBlock}>
+            <span className={styles.label}>Overall confidence</span>
+            <Meter
+              value={classification.confidence}
+              aria-label={`${classification.confidence}% overall confidence`}
+            />
+          </div>
+        )}
       </div>
 
       <h2 className={styles.description}>{classification.description}</h2>

@@ -9,6 +9,8 @@ export const batchSchema = z.object({
   filename: z.string(),
   total: z.number(),
   classified: z.number(),
+  // Rows whose research run failed. A batch is complete when classified + failed = total.
+  failed: z.number(),
   status: batchStatusSchema,
   jurisdiction: jurisdictionSchema,
   startedAt: z.string(),

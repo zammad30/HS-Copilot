@@ -24,9 +24,11 @@ export function useInviteMember() {
   return useMutation({
     mutationFn: async (input: { email: string; role: MemberRole }) => {
       const data = await http.post("/members/invite", input);
-      return parseResponse(memberSchema, data);
+      // The token is shown once and travels only in this result, never in a cached list.
+      const { inviteToken, ...member } = parseResponse(memberSchema, data);
+      return { member, inviteToken };
     },
-    onSuccess: (member) => {
+    onSuccess: ({ member }) => {
       queryClient.setQueryData<MembersListResponse>(memberKeys.list(), (current) =>
         upsertMember(current, member),
       );

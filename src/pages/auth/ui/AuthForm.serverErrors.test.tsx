@@ -170,9 +170,4 @@ describe("AuthForm - server failures", () => {
 
     expect(screen.getByText("Password must be at most 128 characters.")).toBeInTheDocument();
   });
-
-  it("explains that password reset is disabled in this demo", () => {
-    renderAuthForm("reset");
-    expect(screen.getByText("Password reset is disabled in this demo.")).toBeInTheDocument();
-  });
 });

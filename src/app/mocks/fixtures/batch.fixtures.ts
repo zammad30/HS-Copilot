@@ -14,8 +14,8 @@ export interface BatchFixture extends Batch {
 }
 
 function toPublicBatch(batch: BatchFixture): Batch {
-  const { id, filename, total, classified, status, jurisdiction, startedAt } = batch;
-  return { id, filename, total, classified, status, jurisdiction, startedAt };
+  const { id, filename, total, classified, failed, status, jurisdiction, startedAt } = batch;
+  return { id, filename, total, classified, failed, status, jurisdiction, startedAt };
 }
 
 /** One seed in-flight batch, built from a slice of the existing classification
@@ -31,6 +31,7 @@ function createBatchesFixture(): BatchFixture[] {
       filename: "june_apparel_import.csv",
       total: SEED_CLASSIFICATION_IDS.length,
       classified: 1,
+      failed: 0,
       status: "processing",
       jurisdiction: "US_HTS",
       startedAt: new Date(mockNow() - 2 * 60 * 60 * 1000).toISOString(),
@@ -104,6 +105,7 @@ export function createBatch(input: {
     filename: input.filename,
     total: classificationIds.length,
     classified: 0,
+    failed: 0,
     status: "processing",
     jurisdiction: input.jurisdiction,
     startedAt: now,

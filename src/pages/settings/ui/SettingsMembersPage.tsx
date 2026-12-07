@@ -30,6 +30,9 @@ import type { PlanLimitDetails } from "@/entities/workspace";
 import type { Member, MemberRole } from "@/entities/member";
 import { formatTime } from "@/shared/lib/formatDate";
 import { useDocumentTitle } from "@/shared/lib/useDocumentTitle";
+import { useCopyToClipboard } from "@/shared/lib/useCopyToClipboard";
+import { buildInviteLink } from "../model/inviteLink";
+import { memberErrorMessage } from "../model/memberErrors";
 import { useInviteMember, useRemoveMember, useUpdateMemberRole } from "../api/members.mutation";
 import styles from "./SettingsMembersPage.module.scss";
 
@@ -52,6 +55,7 @@ export function SettingsMembersPage() {
   const session = useSession();
   const isAdmin = session?.role === "admin";
   const { show } = useToast();
+  const copyToClipboard = useCopyToClipboard();
 
   const { data, isPending, isError, refetch } = useMembers();
   const inviteMutation = useInviteMember();
@@ -75,6 +79,9 @@ export function SettingsMembersPage() {
   const [inviteRole, setInviteRole] = useState<MemberRole>("analyst");
   const [inviteError, setInviteError] = useState<string | undefined>(undefined);
   const inviteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // The invite link is built from a token the API shows once, so it lives only here (never in
+  // the query cache) and is dropped when the dialog closes.
+  const [issuedInvite, setIssuedInvite] = useState<{ email: string; link: string } | null>(null);
 
   const [removeTarget, setRemoveTarget] = useState<Member | null>(null);
   const removeReturnFocusRef = useRef<HTMLButtonElement | null>(null);
@@ -125,9 +132,10 @@ export function SettingsMembersPage() {
     inviteMutation.mutate(
       { email, role: inviteRole },
       {
-        onSuccess: () => {
+        onSuccess: ({ inviteToken }) => {
           handleInviteOpenChange(false);
-          show("Invitation sent", { tone: "success" });
+          if (inviteToken) setIssuedInvite({ email, link: buildInviteLink(inviteToken) });
+          else show("Invitation sent", { tone: "success" });
         },
         onError: (error) => {
           const details = parsePlanLimitError(error);
@@ -135,7 +143,7 @@ export function SettingsMembersPage() {
             setInviteLimit(details);
             return;
           }
-          setInviteError("We couldn't send the invitation. Try again.");
+          setInviteError(memberErrorMessage(error, "We couldn't send the invitation. Try again."));
         },
       },
     );
@@ -145,8 +153,12 @@ export function SettingsMembersPage() {
     inviteMutation.mutate(
       { email: member.email, role: member.role },
       {
-        onSuccess: () => show("Invitation sent again", { tone: "success" }),
-        onError: () => show("We couldn't resend the invitation."),
+        onSuccess: ({ inviteToken }) => {
+          if (inviteToken)
+            setIssuedInvite({ email: member.email, link: buildInviteLink(inviteToken) });
+          else show("Invitation sent again", { tone: "success" });
+        },
+        onError: (error) => show(memberErrorMessage(error, "We couldn't resend the invitation.")),
       },
     );
   }
@@ -156,7 +168,7 @@ export function SettingsMembersPage() {
       { id: member.id, role },
       {
         onSuccess: () => show("Role updated", { tone: "success" }),
-        onError: () => show("We couldn't update the role."),
+        onError: (error) => show(memberErrorMessage(error, "We couldn't update the role.")),
       },
     );
   }
@@ -172,7 +184,7 @@ export function SettingsMembersPage() {
     setRemoveTarget(null);
     removeMutation.mutate(target.id, {
       onSuccess: () => show("Member removed", { tone: "delete" }),
-      onError: () => show("We couldn't remove this member."),
+      onError: (error) => show(memberErrorMessage(error, "We couldn't remove this member.")),
     });
   }
 
@@ -357,13 +369,52 @@ export function SettingsMembersPage() {
       </Modal>
 
       <Modal
+        open={issuedInvite !== null}
+        onOpenChange={(open) => {
+          if (!open) setIssuedInvite(null);
+        }}
+        title="Invite link"
+        description={
+          issuedInvite
+            ? `Send this link to ${issuedInvite.email}. It is shown once, so copy it now.`
+            : undefined
+        }
+        returnFocusRef={inviteTriggerRef}
+      >
+        <div className={styles.form}>
+          <FormField label="Invite link">
+            <TextInput
+              value={issuedInvite?.link ?? ""}
+              readOnly
+              onFocus={(e) => e.target.select()}
+            />
+          </FormField>
+          <div className={styles.modalActions}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (issuedInvite) copyToClipboard(issuedInvite.link, "Invite link copied");
+              }}
+            >
+              Copy link
+            </Button>
+            <Button onClick={() => setIssuedInvite(null)}>Done</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
         open={removeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);
         }}
         title="Remove member?"
         description={
-          removeTarget ? `${removeTarget.name} will lose access to this workspace.` : undefined
+          removeTarget
+            ? removeTarget.status === "invited"
+              ? `The invite for ${removeTarget.email} will be deleted and its link will stop working.`
+              : `${removeTarget.name} will lose access to this workspace. Their account and its sessions are deleted, and their email address can be used again. Their past classifications and audit entries stay.`
+            : undefined
         }
         returnFocusRef={removeReturnFocusRef}
       >

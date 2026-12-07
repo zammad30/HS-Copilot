@@ -38,6 +38,9 @@ import {
 } from "../model/uploadFields";
 import type { MappingField } from "../model/uploadFields";
 import { useCreateBatch } from "../api/useCreateBatch";
+import { buildCleanedCsv } from "../model/cleanCsv";
+import { describeUploadError } from "../model/uploadErrors";
+import type { UploadFailure } from "../model/uploadErrors";
 import styles from "./BatchUploadPage.module.scss";
 
 const TEMPLATE_CSV =
@@ -93,7 +96,7 @@ export function BatchUploadPage() {
     { details: PlanLimitDetails; staleAsOf: number } | undefined
   >(undefined);
   const jurisdiction = chosenDestination ?? workspace?.defaultJurisdiction ?? FALLBACK_JURISDICTION;
-  const [submitError, setSubmitError] = useState<string | undefined>(undefined);
+  const [submitError, setSubmitError] = useState<UploadFailure | undefined>(undefined);
 
   const createBatch = useCreateBatch();
 
@@ -185,7 +188,8 @@ export function BatchUploadPage() {
       return;
     }
 
-    const text = await nextFile.text();
+    // A byte order mark would end up inside the first header name and break the column mapping.
+    const text = (await nextFile.text()).replace(/^\uFEFF/, "");
     const result = parseCsv(text);
     if (!result.ok) {
       setFileError(fileErrorMessage(result.reason));
@@ -234,11 +238,17 @@ export function BatchUploadPage() {
   }
 
   function handleSubmit() {
-    if (!file || !rowValidation || !mapping.description) return;
+    if (!file || !parsed || !rowValidation || !mapping.description) return;
     setSubmitError(undefined);
+    // The API rejects rows with an empty description, so only the usable rows are sent.
+    const cleanedFile = new File(
+      [buildCleanedCsv(parsed.headers, parsed.rows, descriptionIndex)],
+      file.name,
+      { type: "text/csv" },
+    );
     createBatch.mutate(
       {
-        file,
+        file: cleanedFile,
         mapping: { description: mapping.description, sku: mapping.sku, material: mapping.material },
         jurisdiction,
       },
@@ -253,7 +263,7 @@ export function BatchUploadPage() {
             });
             return;
           }
-          setSubmitError("We couldn't start the batch. Try again.");
+          setSubmitError(describeUploadError(error));
         },
       },
     );
@@ -409,9 +419,16 @@ export function BatchUploadPage() {
             </FormField>
 
             {submitError && (
-              <p className={styles.fileError} role="alert">
-                {submitError}
-              </p>
+              <div className={styles.fileError} role="alert">
+                <p>{submitError.message}</p>
+                {submitError.issues.length > 0 && (
+                  <ul className={styles.issueList}>
+                    {submitError.issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
 
             <Button

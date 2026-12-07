@@ -78,6 +78,19 @@ describe("ClassificationTable - pending records", () => {
   });
 });
 
+describe("ClassificationTable - pending confidence", () => {
+  it("shows a dash instead of a 0% meter while there is no result", () => {
+    renderTable(makeClassification({ suggestedCode: "", status: "pending", confidence: 0 }));
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("0% confidence")).not.toBeInTheDocument();
+  });
+
+  it("still shows the meter for a record with a result", () => {
+    renderTable(makeClassification());
+    expect(screen.getByLabelText("92% confidence")).toBeInTheDocument();
+  });
+});
+
 describe("ClassificationTable - analyst role", () => {
   it("disables Approve and Delete with a reason, but keeps Open and Copy code", async () => {
     const item = makeClassification();

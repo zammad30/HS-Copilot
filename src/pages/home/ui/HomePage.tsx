@@ -14,6 +14,7 @@ import {
   useClassifications,
   ClassificationCode,
   ClassificationStatusBadge,
+  hasResult,
 } from "@/entities/classification";
 import { routes } from "@/shared/config";
 import { useDocumentTitle } from "@/shared/lib/useDocumentTitle";
@@ -127,7 +128,14 @@ export function HomePage() {
                       <strong>{item.description}</strong>
                       <ClassificationCode classification={item} className={styles.code} />
                     </span>
-                    <Meter value={item.confidence} aria-label={`${item.confidence}% confidence`} />
+                    {hasResult(item) ? (
+                      <Meter
+                        value={item.confidence}
+                        aria-label={`${item.confidence}% confidence`}
+                      />
+                    ) : (
+                      <span aria-hidden="true">-</span>
+                    )}
                     <ClassificationStatusBadge status={item.status} overridden={item.overridden} />
                     <ArrowRight aria-hidden="true" size={16} />
                   </Link>

@@ -51,7 +51,7 @@ describe("BatchUploadPage", () => {
     });
     await user.upload(input, file);
 
-    await waitFor(() => expect(screen.getByText("2 of 2 required")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("1 of 1 required")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Start batch classification" })).toBeEnabled();
   });
 
@@ -69,7 +69,7 @@ describe("BatchUploadPage", () => {
     await user.upload(input, file);
 
     expect(await screen.findByText("Choose a CSV file.")).toBeInTheDocument();
-    expect(screen.queryByText(/of 2 required/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/of 1 required/)).not.toBeInTheDocument();
   });
 
   it("rejects a file over 5 MB", async () => {
@@ -125,7 +125,7 @@ describe("BatchUploadPage - destination", () => {
   async function uploadValidFile(user: ReturnType<typeof userEvent.setup>) {
     const input = screen.getByLabelText(/drop a csv here|choose a file/i, { selector: "input" });
     await user.upload(input, csvFile("description,sku\nBlue widget,W-1\nRed widget,W-2"));
-    await waitFor(() => expect(screen.getByText("2 of 2 required")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("1 of 1 required")).toBeInTheDocument());
   }
 
   it("offers the six destinations in order, with no empty option, under the Destination label", async () => {

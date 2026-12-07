@@ -117,7 +117,7 @@ const startButton = () => screen.getByRole("button", { name: "Start batch classi
 
 async function upload(user: ReturnType<typeof userEvent.setup>, rowCount: number) {
   await user.upload(fileInput(), csvFile(rowCount));
-  await waitFor(() => expect(screen.getByText("2 of 2 required")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("1 of 1 required")).toBeInTheDocument());
 }
 
 describe("BatchUploadPage - usage and limits", () => {

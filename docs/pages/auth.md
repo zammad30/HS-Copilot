@@ -158,3 +158,7 @@ This is the first page requiring an actual mutation, not just static content. Pe
 - **Reset**: the API is demo mode and sends nothing. Description: "Password reset is disabled in this demo." Success text: "Password reset is disabled in this demo. No email was sent."
 - **Accept invite**: `/accept-invite?token=...`. The token is read with `URLSearchParams` and sent exactly as decoded (invite links are built with `encodeURIComponent`). A missing, empty or blank token shows "This invite link isn't valid" and the API is never called. 400 `invalid_invite` shows the same state. 409 `email_taken` and 429 show a banner. Success (201) signs in and goes to `/app`.
 - The accept-invite route is not an accepted `next` destination (same as the other auth routes).
+
+## Reset page (step 3)
+
+- Password reset is disabled in the demo, so the page no longer pretends to send anything: it shows "Password reset is disabled in this demo.", a disabled button labelled "Reset is disabled in this demo", and the "Back to sign in" link. There is no email field, no request, and no success or failure state. The `useResetPassword` mutation and `resetSchema` were removed.

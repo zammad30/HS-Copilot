@@ -18,16 +18,7 @@ vi.mock("../api/signIn.mutation", () => ({
   }),
 }));
 
-vi.mock("../api/resetPassword.mutation", () => ({
-  useResetPassword: () => ({
-    mutate: (_values: unknown, { onError }: MutateOptions) =>
-      onError(new Error("mock reset failure")),
-    isPending: false,
-    error: null,
-  }),
-}));
-
-function renderAuthForm(mode: "sign-in" | "reset") {
+function renderAuthForm(mode: "sign-in") {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 
   return render(
@@ -59,17 +50,5 @@ describe("AuthForm - mocked mutation failures", () => {
     );
     expect(screen.getByLabelText("Work email")).toHaveValue("alex@company.com");
     expect(screen.getByLabelText("Password")).toHaveValue("");
-  });
-
-  it("shows the error banner on a failed reset", async () => {
-    const user = userEvent.setup();
-    renderAuthForm("reset");
-
-    await user.type(screen.getByLabelText("Work email"), "alex@company.com");
-    await user.click(screen.getByRole("button", { name: "Send reset link" }));
-
-    await waitFor(() =>
-      expect(screen.getByText("We couldn't send the reset link. Try again.")).toBeInTheDocument(),
-    );
   });
 });

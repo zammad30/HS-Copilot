@@ -8,14 +8,21 @@ export const FALLBACK_JURISDICTION: Jurisdiction = "US_HTS";
 
 export { DESCRIPTION_MAX_LENGTH };
 
+// The API refuses a longer attribute (docs/api-contract.md, POST /classifications).
+const ATTRIBUTE_MAX_LENGTH = 200;
+
 export const classifyNewFormSchema = z.object({
   description: z
     .string()
     .trim()
     .min(1, "Enter a product description.")
     .max(DESCRIPTION_MAX_LENGTH, "Use 1000 characters or fewer."),
-  material: z.string().trim().optional(),
-  intendedUse: z.string().trim().optional(),
+  material: z.string().trim().max(ATTRIBUTE_MAX_LENGTH, "Use 200 characters or fewer.").optional(),
+  intendedUse: z
+    .string()
+    .trim()
+    .max(ATTRIBUTE_MAX_LENGTH, "Use 200 characters or fewer.")
+    .optional(),
   origin: z.string().trim().optional(),
 });
 export type ClassifyNewFormValues = z.infer<typeof classifyNewFormSchema>;

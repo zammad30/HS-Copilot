@@ -20,6 +20,10 @@ import { PlanUsageCard } from "./PlanUsageCard";
 import { DemoPlanCard } from "./DemoPlanCard";
 import styles from "./SettingsGeneralPage.module.scss";
 
+// Limits the API enforces (docs/api-contract.md): workspace name 1 to 80, display name 1 to 100.
+const WORKSPACE_NAME_MAX = 80;
+const DISPLAY_NAME_MAX = 100;
+
 export function SettingsGeneralPage() {
   useDocumentTitle("Settings · General | HS Copilot");
   const session = useSession();
@@ -56,9 +60,18 @@ export function SettingsGeneralPage() {
   );
   const accountDirty = displayName.trim() !== accountBaseline && displayName.trim() !== "";
 
+  const [workspaceNameError, setWorkspaceNameError] = useState<string | undefined>(undefined);
+  const [displayNameError, setDisplayNameError] = useState<string | undefined>(undefined);
+
   function handleSaveWorkspace() {
+    const name = workspaceName.trim();
+    if (name.length < 1 || name.length > WORKSPACE_NAME_MAX) {
+      setWorkspaceNameError(`Enter a name from 1 to ${WORKSPACE_NAME_MAX} characters.`);
+      return;
+    }
+    setWorkspaceNameError(undefined);
     updateWorkspace.mutate(
-      { name: workspaceName, defaultJurisdiction: jurisdiction },
+      { name, defaultJurisdiction: jurisdiction },
       {
         onSuccess: (updated) => {
           if (session) setSession({ ...session, workspaceName: updated.name });
@@ -69,6 +82,11 @@ export function SettingsGeneralPage() {
   }
 
   function handleSaveAccount() {
+    if (displayName.trim().length > DISPLAY_NAME_MAX) {
+      setDisplayNameError(`Use ${DISPLAY_NAME_MAX} characters or fewer.`);
+      return;
+    }
+    setDisplayNameError(undefined);
     updateAccount.mutate(
       { name: displayName.trim() },
       {
@@ -95,7 +113,7 @@ export function SettingsGeneralPage() {
           <Skeleton lines={3} />
         ) : (
           <>
-            <FormField label="Workspace name">
+            <FormField label="Workspace name" error={workspaceNameError}>
               <TextInput
                 value={workspaceName}
                 onChange={(event) => setWorkspaceName(event.target.value)}
@@ -138,7 +156,7 @@ export function SettingsGeneralPage() {
 
       <Card className={styles.card}>
         <h2>Account</h2>
-        <FormField label="Display name">
+        <FormField label="Display name" error={displayNameError}>
           <TextInput
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}

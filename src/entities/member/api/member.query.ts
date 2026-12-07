@@ -9,7 +9,7 @@ export function useMembers() {
   return useQuery({
     queryKey: memberKeys.list(),
     queryFn: async () => {
-      const data = await http.get("/members");
+      const data = await http.get("/members?pageSize=500");
       return parseResponse(membersListResponseSchema, data);
     },
   });

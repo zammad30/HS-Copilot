@@ -34,10 +34,6 @@ export const signUpSchema = z.object({
   password: newPasswordField,
 });
 
-export const resetSchema = z.object({
-  email: emailField,
-});
-
 export const acceptInviteSchema = z.object({
   name: nameField,
   password: newPasswordField,
@@ -46,7 +42,6 @@ export const acceptInviteSchema = z.object({
 export type AcceptInviteValues = z.infer<typeof acceptInviteSchema>;
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
-export type ResetValues = z.infer<typeof resetSchema>;
 
 /** Maps a failed zod parse to one error message per field, keyed by the first path segment. */
 export function fieldErrorsFrom(result: z.ZodSafeParseResult<unknown>): Record<string, string> {

@@ -10,6 +10,8 @@ export const memberSchema = z.object({
   role: memberRoleSchema,
   status: z.enum(["active", "invited"]),
   lastActiveAt: z.string().optional(),
+  // Only in the POST /members/invite response, once. It must never reach a cached list.
+  inviteToken: z.string().optional(),
 });
 export type Member = z.infer<typeof memberSchema>;
 
