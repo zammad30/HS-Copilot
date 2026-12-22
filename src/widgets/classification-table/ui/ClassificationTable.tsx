@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { DataTable } from "@/shared/ui/DataTable";
 import type { DataTableColumn } from "@/shared/ui/DataTable";
 import { Meter } from "@/shared/ui/Meter";
+import { Skeleton } from "@/shared/ui/Skeleton";
 import { Modal } from "@/shared/ui/Modal";
 import { Menu } from "@/shared/ui/Menu";
 import type { MenuItemConfig } from "@/shared/ui/Menu";
@@ -39,6 +40,11 @@ export interface ClassificationTableProps {
   emptyState: ReactNode;
   /** Mirrors optimistic delete/undo to a consumer's own list outside this table (Home's review queue). */
   onItemHiddenChange?: (id: string, hidden: boolean) => void;
+  /**
+   * Flags rows the server is still working on. Their code, confidence and status cells show a
+   * skeleton instead of the placeholder look. Omit it and every row renders as it always has.
+   */
+  isItemWorking?: (item: Classification) => boolean;
 }
 
 export function ClassificationTable({
@@ -48,6 +54,7 @@ export function ClassificationTable({
   isFetching = false,
   emptyState,
   onItemHiddenChange,
+  isItemWorking,
 }: ClassificationTableProps) {
   const { show } = useToast();
   const copyToClipboard = useCopyToClipboard();
@@ -114,13 +121,25 @@ export function ClassificationTable({
     {
       key: "code",
       header: "Suggested code",
-      render: (item) => <ClassificationCode classification={item} />,
+      render: (item) =>
+        isItemWorking?.(item) ? (
+          <span className={styles.working}>
+            <Skeleton lines={1} />
+            <span className={styles.srOnly}>Classifying</span>
+          </span>
+        ) : (
+          <ClassificationCode classification={item} />
+        ),
     },
     {
       key: "confidence",
       header: "Confidence",
       render: (item) =>
-        hasResult(item) ? (
+        isItemWorking?.(item) ? (
+          <span className={styles.working}>
+            <Skeleton lines={1} />
+          </span>
+        ) : hasResult(item) ? (
           <Meter value={item.confidence} aria-label={`${item.confidence}% confidence`} />
         ) : (
           // No result yet means no confidence: a 0% meter would read as a real score.
@@ -130,12 +149,17 @@ export function ClassificationTable({
     {
       key: "status",
       header: "Status",
-      render: (item) => (
-        <span className={styles.statuses}>
-          <ClassificationStatusBadge status={item.status} />
-          {item.overridden && <StatusIndicator status="overridden" />}
-        </span>
-      ),
+      render: (item) =>
+        isItemWorking?.(item) ? (
+          <span className={styles.working}>
+            <Skeleton lines={1} />
+          </span>
+        ) : (
+          <span className={styles.statuses}>
+            <ClassificationStatusBadge status={item.status} />
+            {item.overridden && <StatusIndicator status="overridden" />}
+          </span>
+        ),
     },
     ...(showUpdated
       ? [

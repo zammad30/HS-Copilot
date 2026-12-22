@@ -28,3 +28,12 @@
 .noValue {
   color: var(--muted);
 }
+
+.working {
+  display: block;
+  min-width: var(--space-8);
+}
+
+.srOnly {
+  @include visually-hidden;
+}

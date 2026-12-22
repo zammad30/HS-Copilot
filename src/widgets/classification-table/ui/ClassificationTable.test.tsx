@@ -151,6 +151,60 @@ describe("ClassificationTable", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("HS code copied");
   });
 
+  describe("rows still being worked on", () => {
+    const waiting = makeClassification({
+      id: "cls_wait",
+      description: "Ceramic mug",
+      suggestedCode: "",
+      confidence: 0,
+      status: "pending",
+    });
+    const done = makeClassification({ id: "cls_done", description: "Wool scarf" });
+
+    function cellsOf(description: string) {
+      const row = screen.getByText(description).closest("tr");
+      if (!row) throw new Error("row not found");
+      return within(row).getAllByRole("cell");
+    }
+
+    it("shows skeletons and hidden text for a row the predicate flags", () => {
+      renderTable({
+        items: [waiting, done],
+        isItemWorking: (item: Classification) => item.suggestedCode === "",
+      });
+
+      const cells = cellsOf("Ceramic mug");
+      expect(cells[1]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(cells[2]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(cells[3]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(within(cells[1] as HTMLElement).queryByText("Pending")).not.toBeInTheDocument();
+      expect(within(cells[3] as HTMLElement).queryByText("Pending")).not.toBeInTheDocument();
+      expect(screen.getAllByText("Classifying")).toHaveLength(1);
+    });
+
+    it("keeps the normal look for a row the predicate does not flag", () => {
+      renderTable({
+        items: [waiting, done],
+        isItemWorking: (item: Classification) => item.suggestedCode === "",
+      });
+
+      const cells = cellsOf("Wool scarf");
+      expect(within(cells[1] as HTMLElement).getByText("6109.10")).toBeInTheDocument();
+      expect(within(cells[3] as HTMLElement).getByText("Needs review")).toBeInTheDocument();
+      expect(cells[2]?.querySelector('[aria-hidden="true"]')).toBeNull();
+    });
+
+    it("without the prop a row with no result keeps the Pending look", () => {
+      renderTable({ items: [waiting] });
+
+      const cells = cellsOf("Ceramic mug");
+      expect(within(cells[1] as HTMLElement).getByText("Pending")).toBeInTheDocument();
+      expect(within(cells[2] as HTMLElement).getByText("-")).toBeInTheDocument();
+      expect(within(cells[3] as HTMLElement).getByText("Pending")).toBeInTheDocument();
+      expect(screen.queryByText("Classifying")).not.toBeInTheDocument();
+    });
+  });
+
   describe("delete with undo", () => {
     const SHORT_DURATIONS: ToastDurations = { default: 300, withAction: 800 };
 

@@ -16,7 +16,7 @@ import { useToast } from "@/shared/ui/Toast";
 import { ApiError } from "@/shared/api";
 import { useBatch, useBatchItems } from "@/entities/batch";
 import { useCanReview } from "@/entities/session";
-import { jurisdictionLabel } from "@/entities/classification";
+import { hasResult, jurisdictionLabel } from "@/entities/classification";
 import type { Status } from "@/entities/classification";
 import { useReviewRules } from "@/entities/review-rule";
 import { routes } from "@/shared/config";
@@ -199,6 +199,9 @@ export function BatchReviewPage() {
   const filename = batch.filename.replace(/\.[^./]+$/, "");
   const hasActiveFilters = qParam !== "" || statuses.length > 0;
   const isProcessing = batch.status !== "complete";
+  // Only a batch that is moving shows rows as loading. A paused or complete batch keeps the
+  // Pending look, so a failed row never shows a skeleton forever.
+  const isWorking = batch.status === "processing" || batch.status === "throttled";
 
   return (
     <div className={styles.page}>
@@ -299,6 +302,7 @@ export function BatchReviewPage() {
             items={itemsQuery.data?.items ?? []}
             density="compact"
             isFetching={itemsQuery.isFetching}
+            isItemWorking={isWorking ? (item) => !hasResult(item) : undefined}
             emptyState={
               hasActiveFilters ? (
                 <EmptyState

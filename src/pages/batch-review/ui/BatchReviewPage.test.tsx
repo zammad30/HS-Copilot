@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { useBatch, useBatchItems } from "@/entities/batch";
@@ -324,6 +324,74 @@ describe("BatchReviewPage", () => {
     await user.click(screen.getByRole("button", { name: "Approve 1" }));
 
     expect(await screen.findByText("3 classifications approved, 2 skipped")).toBeInTheDocument();
+  });
+
+  describe("rows with no result yet", () => {
+    const waiting = makeClassification({
+      id: "wait",
+      description: "Ceramic mug",
+      suggestedCode: "",
+      confidence: 0,
+      status: "pending",
+    });
+    const done = makeClassification({
+      id: "done",
+      description: "Wool scarf",
+      status: "needs_review",
+    });
+
+    function renderWith(status: Batch["status"]) {
+      mockedUseBatch.mockReturnValue(batchResult({ data: makeBatch({ status }) }));
+      mockedUseBatchItems.mockReturnValue(
+        itemsResult({ data: { items: [waiting, done], total: 2, page: 1, pageSize: 10 } }),
+      );
+      renderPage();
+    }
+
+    function cellsOf(description: string) {
+      const row = screen.getByText(description).closest("tr");
+      if (!row) throw new Error("row not found");
+      return within(row).getAllByRole("cell");
+    }
+
+    it.each(["processing", "throttled"] as const)(
+      "shows skeletons instead of Pending while the batch is %s",
+      (status) => {
+        renderWith(status);
+
+        const cells = cellsOf("Ceramic mug");
+        expect(cells[1]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+        expect(cells[2]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+        expect(cells[3]?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+        expect(within(cells[1] as HTMLElement).queryByText("Pending")).not.toBeInTheDocument();
+        expect(within(cells[3] as HTMLElement).queryByText("Pending")).not.toBeInTheDocument();
+        expect(within(cells[2] as HTMLElement).queryByText("-")).not.toBeInTheDocument();
+        expect(screen.getAllByText("Classifying")).toHaveLength(1);
+      },
+    );
+
+    it.each(["paused", "complete"] as const)(
+      "keeps the Pending look while the batch is %s",
+      (status) => {
+        renderWith(status);
+
+        const cells = cellsOf("Ceramic mug");
+        expect(within(cells[1] as HTMLElement).getByText("Pending")).toBeInTheDocument();
+        expect(within(cells[2] as HTMLElement).getByText("-")).toBeInTheDocument();
+        expect(within(cells[3] as HTMLElement).getByText("Pending")).toBeInTheDocument();
+        expect(screen.queryByText("Classifying")).not.toBeInTheDocument();
+      },
+    );
+
+    it("shows the normal code, confidence and badge for a row with a result while processing", () => {
+      renderWith("processing");
+
+      const cells = cellsOf("Wool scarf");
+      expect(within(cells[1] as HTMLElement).getByText("6109.10")).toBeInTheDocument();
+      expect(within(cells[2] as HTMLElement).getByText("95%")).toBeInTheDocument();
+      expect(within(cells[3] as HTMLElement).getByText("Needs review")).toBeInTheDocument();
+      expect(cells[2]?.querySelector('[aria-hidden="true"]')).toBeNull();
+    });
   });
 
   it("shows dedicated not-found copy with a link to upload a new batch for a 404", () => {
