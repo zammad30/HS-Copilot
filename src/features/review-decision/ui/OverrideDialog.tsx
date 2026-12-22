@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import { Modal } from "@/shared/ui/Modal";
 import { FormField } from "@/shared/ui/FormField";
@@ -7,6 +7,7 @@ import { Textarea } from "@/shared/ui/Textarea";
 import { Button } from "@/shared/ui/Button";
 import type { Candidate, Jurisdiction } from "@/entities/classification";
 import type { useReviewDecision } from "../api/useReviewDecision";
+import { candidateOptionLabel } from "../model/candidateOption";
 import { decisionErrorMessage } from "../model/decisionError";
 import { createOverrideFormSchema, fieldErrorsFrom } from "../model/decision.schema";
 import styles from "./DecisionDialog.module.scss";
@@ -40,6 +41,8 @@ export function OverrideDialog({
   const [reason, setReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
+  const titleId = useId();
+  const selectedTitle = candidates.find((candidate) => candidate.code === code)?.title;
   const formSchema = useMemo(
     () => createOverrideFormSchema(currentCode, jurisdiction),
     [currentCode, jurisdiction],
@@ -96,14 +99,20 @@ export function OverrideDialog({
             value={code}
             onChange={(event) => setCode(event.target.value)}
             disabled={decision.isPending}
+            aria-describedby={selectedTitle ? titleId : undefined}
           >
             {candidates.map((candidate) => (
               <option key={candidate.code} value={candidate.code}>
-                {candidate.code} - {candidate.title}
+                {candidateOptionLabel(candidate)}
               </option>
             ))}
           </Select>
         </FormField>
+        {selectedTitle && (
+          <p id={titleId} className={styles.codeTitle}>
+            {selectedTitle}
+          </p>
+        )}
 
         <FormField label="Reason for override" error={fieldErrors.reason}>
           <Textarea

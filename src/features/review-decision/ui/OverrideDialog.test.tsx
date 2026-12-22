@@ -77,6 +77,31 @@ describe("OverrideDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a short label per option and the full title of the selected candidate as helper text", async () => {
+    const longTitle =
+      "Other telephones for cellular networks or for other wireless networks > Radio telephones designed for installation in motor vehicles for the Public Cellular Radiotelecommunication Service";
+    const candidates: Candidate[] = [
+      { code: "8517.12.0000", title: longTitle, confidence: 90, reasoning: [] },
+      { code: "8518.30.0000", title: "Wireless earphones", confidence: 70, reasoning: [] },
+    ];
+    renderDialog({ candidates });
+    const dialog = screen.getByRole("dialog");
+    const select = within(dialog).getByLabelText("HS code") as HTMLSelectElement;
+
+    const option = within(dialog).getAllByRole("option")[0];
+    expect(option.textContent).not.toContain("Other telephones for cellular");
+    expect(option.textContent).toMatch(/^8517\.12\.0000 - Radio telephones designed/);
+    expect(option.textContent?.length).toBeLessThan(80);
+    expect(within(dialog).getByText(longTitle)).toHaveAttribute("id");
+    expect(select.getAttribute("aria-describedby")).toContain(
+      within(dialog).getByText(longTitle).id,
+    );
+
+    await userEvent.selectOptions(select, "8518.30.0000");
+    expect(within(dialog).queryByText(longTitle)).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Wireless earphones")).toBeInTheDocument();
+  });
+
   it("choosing the current code shows the inline error without clearing anything", async () => {
     const onOverridden = vi.fn();
     const user = userEvent.setup();

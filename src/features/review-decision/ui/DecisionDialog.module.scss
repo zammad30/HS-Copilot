@@ -7,6 +7,14 @@
   margin-top: var(--space-2);
 }
 
+.codeTitle {
+  margin-top: calc(-1 * var(--space-1));
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
 .submitError {
   color: var(--red);
   font-size: 13px;
