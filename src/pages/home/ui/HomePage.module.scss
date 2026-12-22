@@ -56,14 +56,23 @@
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);
+
+  // The divider sits on the item, not the link, so it stays at the list's width
+  // while the link's hover background extends past it into the card padding.
+  > li {
+    border-bottom: 1px solid var(--line);
+  }
 }
 
+// Inline padding plus an equal negative margin: the hover and focus shape gets
+// breathing room around the text while the text stays aligned with the heading.
 .reviewRow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-15) 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-15);
+  margin: 0 calc(-1 * var(--space-15));
+  border-radius: var(--radius);
   color: var(--text);
   text-decoration: none;
 

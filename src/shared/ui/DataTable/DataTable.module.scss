@@ -5,6 +5,10 @@
 }
 
 .table {
+  // Own stacking context so the hover layer (z-index -1) paints above the card
+  // background but below the cell content.
+  position: relative;
+  z-index: 0;
   width: 100%;
   border-collapse: collapse;
 
@@ -28,12 +32,35 @@
   }
 }
 
+// Border-radius is unreliable on rows and collapsed cells, so the hover shape is
+// a pseudo layer per cell: inset from the dividers, rounded at the row's ends.
+// Cell padding is untouched, so column alignment and the dividers stay as they were.
 .row {
   height: 56px;
   border-bottom: 1px solid var(--line);
 
-  &:hover {
+  > td {
+    position: relative;
+  }
+
+  &:hover > td::before {
+    content: "";
+    position: absolute;
+    inset: var(--space-05) 0;
+    z-index: -1;
     background: var(--hover);
+  }
+
+  &:hover > td:first-child::before {
+    left: var(--space-05);
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  &:hover > td:last-child::before {
+    right: var(--space-05);
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
   }
 }
 
@@ -53,6 +80,7 @@
   color: inherit;
   text-decoration: none;
   white-space: normal;
+  border-radius: var(--radius);
 
   &:focus-visible {
     @include focus-ring;
