@@ -1,5 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { matchColumns, parseCsv } from "./parseCsv";
+import { detectDelimiter, matchColumns, parseCsv } from "./parseCsv";
+
+describe("detectDelimiter", () => {
+  it("picks a semicolon when the header line uses semicolons", () => {
+    expect(detectDelimiter("description;sku;material\nBlue widget;W-1;Steel")).toBe(";");
+  });
+
+  it("keeps a comma for a comma header", () => {
+    expect(detectDelimiter("description,sku,material\nBlue widget,W-1,Steel")).toBe(",");
+  });
+
+  it("falls back to a comma on a tie and when neither appears", () => {
+    expect(detectDelimiter("a,b;c")).toBe(",");
+    expect(detectDelimiter("description\nBlue widget")).toBe(",");
+  });
+
+  it("ignores delimiters inside quotes", () => {
+    expect(detectDelimiter('"a,b,c,d";sku;material')).toBe(";");
+  });
+
+  it("reads the first non-blank line only", () => {
+    expect(detectDelimiter("\r\n\n description;sku\na,b,c,d,e")).toBe(";");
+  });
+});
+
+describe("parseCsv with a semicolon delimiter", () => {
+  it("splits on semicolons and keeps a quoted semicolon intact", () => {
+    const result = parseCsv('description;sku;material\n"Widget; large";W-1;Steel\nRed widget;W-2;');
+    expect(result).toEqual({
+      ok: true,
+      headers: ["description", "sku", "material"],
+      rows: [
+        ["Widget; large", "W-1", "Steel"],
+        ["Red widget", "W-2", ""],
+      ],
+    });
+  });
+
+  it("keeps commas inside the cells of a semicolon file", () => {
+    expect(parseCsv("description;sku\nWidget, large;W-1")).toEqual({
+      ok: true,
+      headers: ["description", "sku"],
+      rows: [["Widget, large", "W-1"]],
+    });
+  });
+
+  it("keeps a blank line as one empty cell for the cleaner to drop", () => {
+    const result = parseCsv("description;sku\n\nBlue;W-1");
+    expect(result).toEqual({
+      ok: true,
+      headers: ["description", "sku"],
+      rows: [[""], ["Blue", "W-1"]],
+    });
+  });
+});
 
 describe("parseCsv", () => {
   it("parses plain rows", () => {

@@ -1,16 +1,47 @@
 const MAX_ROWS = 500;
 
+export type CsvDelimiter = "," | ";";
+
 export type ParseCsvFailureReason = "too_many_rows" | "malformed";
 
 export type ParseCsvResult =
   { ok: true; headers: string[]; rows: string[][] } | { ok: false; reason: ParseCsvFailureReason };
 
 /**
- * Splits CSV text into cells, honoring quoted fields (commas and escaped `""`
+ * Same rule as the API: the delimiter is whichever of comma and semicolon is more frequent
+ * outside quotes in the first non-blank line. A tie, or neither, means comma.
+ */
+export function detectDelimiter(text: string): CsvDelimiter {
+  let commas = 0;
+  let semicolons = 0;
+  let inQuotes = false;
+  let hasContent = false;
+
+  for (const char of text) {
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      hasContent = true;
+      continue;
+    }
+    if (inQuotes) continue;
+    if (char === "\n" || char === "\r") {
+      if (hasContent) break;
+      continue;
+    }
+    if (char === ",") commas += 1;
+    else if (char === ";") semicolons += 1;
+    if (char.trim() !== "") hasContent = true;
+  }
+
+  return semicolons > commas ? ";" : ",";
+}
+
+/**
+ * Splits CSV text into cells, honoring quoted fields (delimiters and escaped `""`
  * quotes inside them) and both CRLF and LF line endings. Returns raw string
  * rows; a trailing blank line is dropped, not counted as a row.
  */
-function tokenizeRows(text: string): string[][] | null {
+function tokenizeRows(text: string, delimiter: CsvDelimiter): string[][] | null {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -53,7 +84,7 @@ function tokenizeRows(text: string): string[][] | null {
       i += 1;
       continue;
     }
-    if (char === ",") {
+    if (char === delimiter) {
       endField();
       i += 1;
       continue;
@@ -92,7 +123,7 @@ function tokenizeRows(text: string): string[][] | null {
 }
 
 export function parseCsv(text: string): ParseCsvResult {
-  const rows = tokenizeRows(text);
+  const rows = tokenizeRows(text, detectDelimiter(text));
   if (!rows || rows.length === 0) {
     return { ok: false, reason: "malformed" };
   }

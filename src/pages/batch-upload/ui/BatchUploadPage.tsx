@@ -10,8 +10,8 @@ import { Button } from "@/shared/ui/Button";
 import { FormField } from "@/shared/ui/FormField";
 import { Select } from "@/shared/ui/Select";
 import { Skeleton } from "@/shared/ui/Skeleton";
-import { parseCsv, matchColumns } from "@/shared/lib/parseCsv";
-import type { ParseCsvFailureReason } from "@/shared/lib/parseCsv";
+import { detectDelimiter, parseCsv, matchColumns } from "@/shared/lib/parseCsv";
+import type { CsvDelimiter, ParseCsvFailureReason } from "@/shared/lib/parseCsv";
 import { DESTINATIONS } from "@/entities/classification";
 import type { Jurisdiction } from "@/entities/classification";
 import {
@@ -77,7 +77,11 @@ export function BatchUploadPage() {
 
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | undefined>(undefined);
-  const [parsed, setParsed] = useState<{ headers: string[]; rows: string[][] } | null>(null);
+  const [parsed, setParsed] = useState<{
+    headers: string[];
+    rows: string[][];
+    delimiter: CsvDelimiter;
+  } | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
   // Only the user's own pick is stored; until then the workspace default (or the
   // fallback) is shown, so a late-loading workspace never overwrites a choice.
@@ -198,7 +202,7 @@ export function BatchUploadPage() {
 
     setFileError(undefined);
     setFile(nextFile);
-    setParsed({ headers: result.headers, rows: result.rows });
+    setParsed({ headers: result.headers, rows: result.rows, delimiter: detectDelimiter(text) });
 
     const aliasMap = Object.fromEntries(
       MAPPING_FIELDS.map((config) => [config.field, config.aliases]),
@@ -242,7 +246,7 @@ export function BatchUploadPage() {
     setSubmitError(undefined);
     // The API rejects rows with an empty description, so only the usable rows are sent.
     const cleanedFile = new File(
-      [buildCleanedCsv(parsed.headers, parsed.rows, descriptionIndex)],
+      [buildCleanedCsv(parsed.headers, parsed.rows, descriptionIndex, parsed.delimiter)],
       file.name,
       { type: "text/csv" },
     );
