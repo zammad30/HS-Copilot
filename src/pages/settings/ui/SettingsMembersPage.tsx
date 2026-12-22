@@ -196,6 +196,7 @@ export function SettingsMembersPage() {
       header: "Role",
       render: (member) => (
         <Select
+          className={styles.roleSelect}
           value={member.role}
           onChange={(event) => handleRoleChange(member, event.target.value as MemberRole)}
           disabled={!isAdmin || Boolean(roleDisabledReason(member)) || roleMutation.isPending}

@@ -57,6 +57,15 @@ describe("SettingsMembersPage", () => {
     expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
   });
 
+  it("shows the current role name in each role select, not just a value", async () => {
+    renderPage(ADMIN_SESSION);
+
+    const select = (await screen.findByLabelText("Role for Alex Morgan")) as HTMLSelectElement;
+    expect(select).toHaveDisplayValue("Admin");
+    const options = within(select).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Admin", "Reviewer", "Analyst"]);
+  });
+
   it("invites a new member after validating the email, then supports Resend invite", async () => {
     // Two real mock round trips (300-700ms latency each) plus several user
     // interactions can exceed the default 5s test timeout under load.

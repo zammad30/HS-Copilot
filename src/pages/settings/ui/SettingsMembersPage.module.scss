@@ -43,6 +43,13 @@
   line-height: 20px;
 }
 
+// The select is width: 100% inside a nowrap auto-layout table cell, so without a floor the cell
+// shrinks to the padding and chevron and hides the role name. ch units follow the 14px text and
+// fit "Reviewer" plus the 12px/40px select padding; the table card scrolls sideways below that.
+.roleSelect {
+  min-width: 16ch;
+}
+
 .status {
   display: inline-flex;
   align-items: center;
